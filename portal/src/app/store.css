@@ -93,3 +93,19 @@
   .store-add .input, .store-add .select, .store-add .dd-btn { font-size: 16px; min-height: 44px; }
   .store-add-btn { width: 100%; justify-content: center; }
 }
+
+/* check out and return */
+.store-out { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.store-log { margin-bottom: 18px; }
+* + .store-log { margin-top: 18px; }
+.store-co { display: grid; gap: 12px; }
+.store-co .input { width: 100%; min-width: 0; }
+.store-co p { margin: 0; }
+@media (min-width: 801px) {
+  .store-sheet .store-out { padding: 3px 6px; }
+  .store-sheet .store-out .btn.sm { padding: 3px 8px; font-size: 11px; min-height: 0; white-space: nowrap; }
+}
+@media (max-width: 800px) {
+  .store-out .btn, .store-log td .btn, .modal:has(.store-co) .modal-foot .btn { min-height: 44px; }
+  .store-co .input { font-size: 16px; min-height: 44px; }
+}

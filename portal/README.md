@@ -74,6 +74,8 @@ One sheet shared by all companies. A role in any company counts: administrator, 
 
 Run `supabase/migrations/0044_store_no_company.sql` once in the SQL Editor when deploying; from then until the new version is live, the old Store page can read but not save. Reload any Store page that was left open. Then run `supabase/migrations/0045_store_description_new_condition.sql` (short description and the "New" condition) and `supabase/migrations/0046_store_second_photo.sql` (two photos per item) **before** deploying. Tests: `node supabase/tests/store_shared.mjs`.
 
+**Check out and return:** run `supabase/migrations/0047_store_checkouts.sql` once in the SQL Editor **before** deploying. Check out on an item records who took how many (and the site, if wanted); Return in the "Out now" list records all or part coming back, and both save at once. An item that is out cannot be deleted or have its quantity set below what is out. Tests: `node supabase/tests/store_checkout.mjs` and `node --experimental-strip-types tests/store-checkout.test.mjs`.
+
 ## Work permit, Iqama and Tamin
 
 Run `supabase/migrations/0039_employee_renewals.sql` once in the SQL Editor **before** deploying. It adds the work permit and Tamin expiry dates and the renewal / fee history shown on each employee's profile. Administrators and payroll record entries, viewers read, attendance sees expiry dates only. Fees are not posted to accounting. Tests: `node supabase/tests/renewals.mjs`.
