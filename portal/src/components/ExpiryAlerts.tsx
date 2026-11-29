@@ -12,9 +12,9 @@ export function ExpiryAlerts({ alerts, onOpen }: { alerts: ExpiryAlert[]; onOpen
   const red = alerts.filter((a) => a.tone === 'red').length;
   const rows = [...alerts].sort((a, b) => a.date.localeCompare(b.date) || a.employee.localeCompare(b.employee));
   return (
-    <div className="panel flush" style={{ marginBottom: 18 }}>
+    <div className={`panel flush alerts ${red > 0 ? 'red' : rows.length > 0 ? 'gold' : 'clear'}`} style={{ marginBottom: 18 }}>
       <div className="panel-head">
-        <div className="panel-title">Expiry alerts</div>
+        <div className="panel-title"><span className="alerts-sign" aria-hidden="true">{rows.length > 0 ? '!' : '✓'}</span>Expiry alerts</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {red > 0 && <Badge tone="red">{red} expired or under 30 days</Badge>}
           {alerts.length - red > 0 && <Badge tone="gold">{alerts.length - red} under 3 months</Badge>}
@@ -26,7 +26,7 @@ export function ExpiryAlerts({ alerts, onOpen }: { alerts: ExpiryAlert[]; onOpen
           {rows.map((a) => {
             const n = daysUntil(a.date);
             return (
-              <tr key={a.key} className="click" title="Open employee" onClick={() => onOpen(a)}>
+              <tr key={a.key} className={`click alert-${a.tone}`} title="Open employee" onClick={() => onOpen(a)}>
                 <td data-label="Employee"><span><span className="strong">{a.employee}</span> <span className="muted mono">{a.code}</span></span></td>
                 <td data-label="Company">{a.company}</td>
                 <td data-label="Item" style={{ whiteSpace: 'nowrap' }}>{a.item}</td>

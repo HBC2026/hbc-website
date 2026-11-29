@@ -114,7 +114,7 @@ export default function AllCompanies() {
       {error && <ErrorBox error={error} />}
       {loading ? <Loading /> : (
         <>
-          <section className="stats">
+          <section className="stats slim">
             <StatCard label="Open Quotations" icon="▤" value={tot.openQ} note={<>Worth <Money v={tot.openQV} dp={0} /></>} />
             <StatCard label="Petty Cash Held" icon="◉" value={<Money v={tot.held} />} note="Shared ledger" />
             <StatCard label={`Payroll Processed ${year}`} icon={<Riyal />} value={<Money v={tot.paid} dp={0} />} note="Approved or completed" />
