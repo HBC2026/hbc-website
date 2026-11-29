@@ -7,10 +7,10 @@ import { actualLife, CONDITIONS, STATUSES, type Row } from '@/lib/storeSheet';
 import { MAX_PHOTOS } from '@/lib/storePhoto';
 
 /** Everything about one item. Changes stay unsaved until the signed Save, like the table's. */
-export function StoreDetail({ row, canWrite, locations, out, holders, canCheckout, onReturn, onCheckout, onEdit, onPickImages, onRemoveImage, onDelete, onClose }: {
+export function StoreDetail({ row, canWrite, locations, out, holders, canCheckout, onReturn, onCheckout, onEdit, onPickImages, onRemoveImage, onViewImage, onDelete, onClose }: {
   row: Row; canWrite: boolean; locations: string[]; out: number;
   holders: Checkout[]; canCheckout: boolean; onReturn: (c: Checkout) => void; onCheckout: () => void;
-  onEdit: (patch: Partial<Row>) => void; onPickImages: (files: FileList | null) => void; onRemoveImage: (n: number) => void;
+  onEdit: (patch: Partial<Row>) => void; onPickImages: (files: FileList | null) => void; onRemoveImage: (n: number) => void; onViewImage: (n: number) => void;
   onDelete: () => void; onClose: () => void;
 }) {
   const files = useRef<HTMLInputElement>(null);
@@ -42,7 +42,7 @@ export function StoreDetail({ row, canWrite, locations, out, holders, canCheckou
         {row.photos.length === 0 && <span className="store-list-nophoto">No photo</span>}
         {row.photos.map((p, n) => (
           <span key={p.path ?? p.preview}>
-            {p.preview && <a href={p.preview} target="_blank" rel="noreferrer"><img src={p.preview} alt={`Photo ${n + 1}`} /></a>}
+            {p.preview && <button type="button" className="store-view" onClick={() => onViewImage(n)} aria-label={`View photo ${n + 1}`}><img src={p.preview} alt={`Photo ${n + 1}`} /></button>}
             {canWrite && <button type="button" className="store-shot-x" onClick={() => onRemoveImage(n)} aria-label={`Remove photo ${n + 1}`} title="Remove photo">×</button>}
           </span>
         ))}

@@ -146,6 +146,11 @@ export default function StorePage() {
     if (files.length > room) toast(`An item can have ${MAX_PHOTOS} photos`, true);
     edit(r.key, { photos: [...r.photos, ...files.slice(0, room).map((file) => ({ path: null, file, preview: URL.createObjectURL(file) }))] });
   }
+  const [viewing, setViewing] = useState<{ src: string; title: string } | null>(null);   // the photo shown large
+  function viewImage(r: Row, n: number) {
+    const src = r.photos[n]?.preview;
+    if (src) setViewing({ src, title: r.item || 'Unnamed item' });
+  }
   async function removeImage(r: Row, n: number) {
     const old = r.photos[n];
     if (!(await confirmDialog({ title: 'Remove photo?', message: `The photo is removed from “${r.item || 'this item'}” when you Save.`, confirmLabel: 'Remove', danger: true }))) return;
@@ -334,7 +339,7 @@ export default function StorePage() {
                         {r.photos.length === 0 && <span className="store-nophoto">No photo</span>}
                         {r.photos.map((p, n) => (
                           <span className="store-shot" key={p.path ?? p.preview}>
-                            {p.preview && <a href={p.preview} target="_blank" rel="noreferrer"><img className="store-thumb" src={p.preview} alt={`Photo ${n + 1}`} /></a>}
+                            {p.preview && <button type="button" className="store-view" onClick={() => viewImage(r, n)} aria-label={`View photo ${n + 1}`}><img className="store-thumb" src={p.preview} alt={`Photo ${n + 1}`} /></button>}
                             {canWrite && <button className="store-shot-x" onClick={() => removeImage(r, n)} aria-label={`Remove photo ${n + 1}`} title="Remove photo">×</button>}
                           </span>
                         ))}
@@ -371,12 +376,13 @@ export default function StorePage() {
           holders={checkouts.filter((c) => c.item_id === selected.id && stillOut(c) > 0)} onReturn={setReturning} onCheckout={() => setTakingKey(selected.key)}
           canCheckout={canWrite && !!selected.id && !loans.error && !!loans.data && available(selected.savedQty, outs.get(selected.id) ?? 0) > 0}
           onEdit={(patch) => edit(selected.key, patch)} onPickImages={(files) => pickImages(selected, files)}
-          onRemoveImage={(n) => removeImage(selected, n)} onDelete={() => removeRow(selected)} onClose={() => setSelectedKey(null)} />
+          onRemoveImage={(n) => removeImage(selected, n)} onViewImage={(n) => viewImage(selected, n)} onDelete={() => removeRow(selected)} onClose={() => setSelectedKey(null)} />
       ) : (
         <aside className="store-detail store-detail-empty"><p>Select an item to see its details.</p></aside>
       ))}
       </div>
 
+      {viewing && <Modal title={viewing.title} wide onClose={() => setViewing(null)}><img className="store-view-full" src={viewing.src} alt={`Photo of ${viewing.title}`} /></Modal>}
       {taking?.id && <CheckoutModal itemId={taking.id} itemName={taking.item} available={available(taking.savedQty, outs.get(taking.id) ?? 0)}
         onClose={() => setTakingKey(null)} onDone={(saved) => { loans.reload(); if (saved) setTakingKey(null); }} />}
       {returning && <ReturnModal checkout={returning} conditions={CONDITIONS} onClose={() => setReturning(null)}
