@@ -28,6 +28,12 @@ const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
 
+// OpenCV.js builds its functions with `new Function`; without 'unsafe-eval' it never starts and the scanner hangs.
+// Only the pages that open the scanner get it. A later header rule replaces the earlier one.
+const scannerHeaders = [
+  { key: 'Content-Security-Policy', value: csp.replace("'wasm-unsafe-eval'", "'wasm-unsafe-eval' 'unsafe-eval'") },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -40,6 +46,8 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },
+      { source: '/pettycash/:path*', headers: scannerHeaders },
+      { source: '/adminconsole/:path*', headers: scannerHeaders },
       // pages that show private data or carry a token must never be cached or indexed
       { source: '/pettycash/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
       { source: '/adminconsole/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
