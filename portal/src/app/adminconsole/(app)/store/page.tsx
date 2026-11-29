@@ -4,43 +4,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/Providers';
 import { SignaturePad } from '@/components/SignaturePad';
 import { StoreAddModal, type AddedStoreItem } from '@/components/StoreAddModal';
+import { StoreDetail } from '@/components/StoreDetail';
+import { StoreList } from '@/components/StoreList';
 import { CheckoutModal, OutNow, ReturnHistory, ReturnModal } from '@/components/StoreCheckout';
 import { DatePicker, ErrorBox, Field, Loading, Modal, PageHead, Select, SuggestInput } from '@/components/ui';
 import { fmtDate, today } from '@/lib/format';
 import { useQuery } from '@/lib/hooks';
 import { can } from '@/lib/roles';
-import { available, outByItem, shortMessage, type Checkout } from '@/lib/storeCheckout';
+import { available, outByItem, type Checkout } from '@/lib/storeCheckout';
+import { actualLife, CONDITIONS, firstProblem, isChanged, matches, STATUSES, type Photo, type Row } from '@/lib/storeSheet';
 import { MAX_PHOTOS, STORE_BUCKET as BUCKET, uploadStorePhoto } from '@/lib/storePhoto';
 import { fetchAll, getCompanyId, supabase, unwrap } from '@/lib/supabase';
 
-const CONDITIONS = ['New', 'Good', 'Fair', 'Needs repair', 'Broken', 'Scrap'];
-const STATUSES = ['In store', 'Checked out', 'Under repair', 'Missing', 'Disposed'];
 const LOCATIONS = ['Store Room', 'Site Container', 'Vehicle'];
 
-interface Row {
-  key: string; id?: string; item: string; description: string; purchase_date: string; useful_life: string; decommission_date: string; warranty: string; location: string; qty: string; condition: string; status: string;
-  photos: Photo[];             // up to MAX_PHOTOS, in order
-  savedQty: number;            // quantity in the database: check out works from this, not from an unsaved edit
-}
-interface Photo {
-  path: string | null;         // saved storage path
-  file?: File;                 // new image, uploaded on Save
-  preview?: string;            // what the thumbnail shows (signed URL or local object URL)
-}
 interface DbRow { id: string; item: string; description: string; purchase_date: string | null; useful_life_years: number | null; decommission_date: string | null; warranty: string; location: string; qty: number; condition: string; status: string; attachment: string | null; attachment2: string | null }
 interface Check { id: string; checker_name: string; check_date: string; signature: string; row_count: number; created_at: string }
 
-/** Purchase date -> out-of-commission date as "2 y 3 m 5 d". Blank until both dates are filled in. */
-function actualLife(from: string, to: string): string {
-  if (!from || !to || to < from) return '—';
-  const [y1, m1, d1] = from.split('-').map(Number), [y2, m2, d2] = to.split('-').map(Number);
-  let months = (y2 - y1) * 12 + (m2 - m1);
-  let days = d2 - d1;
-  if (days < 0) { months -= 1; days += new Date(Date.UTC(y2, m2 - 1, 0)).getUTCDate(); }
-  const y = Math.floor(months / 12), m = months % 12;
-  const out = [y && `${y} y`, m && `${m} m`, days && `${days} d`].filter(Boolean).join(' ');
-  return out || '0 d';
-}
 const HEADS: [string, boolean][] = [
   ['Item', false], ['Description', false], ['Date of purchase', false], ['Warranty', false], ['Useful life (yrs)', true], ['Date out of commission', false], ['Total actual life', false],
   ['Location', false], ['Qty', true], ['Out', false], ['Condition', false], ['Status', false], ['', false], ['', false],
@@ -83,6 +63,19 @@ export default function StorePage() {
   const [returning, setReturning] = useState<Checkout | null>(null);
   const removedRows = useRef(new Map<string, Row>());   // to put a row back if it turns out to be out
 
+  // screens wider than 800px get the list and panel (or the table); phones keep the cards, which are the table restyled
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 801px)');
+    const sync = () => setWide(m.matches);
+    sync(); m.addEventListener('change', sync);
+    return () => m.removeEventListener('change', sync);
+  }, []);
+  const [view, setView] = useState<'list' | 'sheet'>('list');
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const asList = wide && view === 'list';
+  const baseline = useRef(new Map<string, Row>());   // each row as last saved, to mark what is unsaved
+
   const [rows, setRows] = useState<Row[]>([]);
   const [dirty, setDirty] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -120,7 +113,7 @@ export default function StorePage() {
 
   // this page uses the whole width of the screen (the shared layout normally adds side margins)
   useEffect(() => { document.body.classList.add('store-wide'); return () => document.body.classList.remove('store-wide'); }, []);
-  useEffect(() => { if (data) { setRows(data.rows); setRemoved([]); removedRows.current.clear(); setDirty(false); } }, [data]);
+  useEffect(() => { if (data) { baseline.current = new Map(data.rows.map((r) => [r.key, r])); setRows(data.rows); setRemoved([]); removedRows.current.clear(); setDirty(false); } }, [data]);
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -150,23 +143,21 @@ export default function StorePage() {
     if (out) return toast(`“${r.item}” cannot be deleted: ${out} still out.`, true);
     if (r.item.trim() && !(await confirmDialog({ title: 'Delete row?', message: `“${r.item}” is removed from the sheet when you Save.`, confirmLabel: 'Delete', danger: true }))) return;
     setRows((rs) => rs.filter((x) => x.key !== r.key)); setDirty(true);
+    setSelectedKey((k) => (k === r.key ? null : k));
     if (r.id) { removedRows.current.set(r.id, r); setRemoved((ids) => [...ids, r.id!]); }
   }
 
   /** Already saved by the form, so it joins the sheet without marking it unsaved. */
-  const added = ({ id, ...v }: AddedStoreItem) =>
-    setRows((rs) => [...rs, { ...v, key: id, id, decommission_date: '', savedQty: Number(v.qty) }]);
+  const added = ({ id, ...v }: AddedStoreItem) => {
+    const row: Row = { ...v, key: id, id, decommission_date: '', savedQty: Number(v.qty) };
+    baseline.current.set(id, row);
+    setRows((rs) => [...rs, row]);
+  };
 
   function startSave() {
     if (rows.length === 0 && removed.length === 0) return toast('Add an item before saving', true);
-    const bad = rows.findIndex((r) => !r.item.trim());
-    if (bad >= 0) return toast(`Row ${bad + 1} has no item name`, true);
-    if (rows.some((r) => r.useful_life.trim() !== '' && !(Number(r.useful_life) >= 0))) return toast('Useful life must be a number of years, 0 or more', true);
-    const early = rows.findIndex((r) => r.purchase_date && r.decommission_date && r.decommission_date < r.purchase_date);
-    if (early >= 0) return toast(`Row ${early + 1}: out-of-commission date is before the purchase date`, true);
-    if (rows.some((r) => !(Number(r.qty) >= 0) || r.qty.trim() === '')) return toast('Quantity must be a number, 0 or more', true);
-    const short = rows.findIndex((r) => r.id && Number(r.qty) < (outs.get(r.id) ?? 0));
-    if (short >= 0) return toast(shortMessage(rows[short].item, outs.get(rows[short].id!)!), true);
+    const problem = firstProblem(rows, outs);
+    if (problem) { setSelectedKey(problem.key); return toast(problem.message, true); }
     setSigning(true);
   }
 
@@ -211,7 +202,10 @@ export default function StorePage() {
     setRemoved((ids) => ids.filter((id) => !back.includes(id)));
   }
 
-  const shown = rows.filter((r) => !q.trim() || `${r.item} ${r.description} ${r.location} ${r.status}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = rows.filter((r) => matches(r, q));
+  const selected = rows.find((r) => r.key === selectedKey);
+  const changed = new Set(rows.filter((r) => isChanged(r, baseline.current.get(r.key))).map((r) => r.key));
+  const empty = rows.length ? 'No rows match.' : canWrite ? 'The store is empty. Use “Add item” to start.' : 'The store is empty.';
 
   const names = new Map(rows.flatMap((r) => (r.id ? [[r.id, r.item] as const] : [])));
   const taking = rows.find((r) => r.key === takingKey);
@@ -226,16 +220,29 @@ export default function StorePage() {
       {loans.error && <ErrorBox error={`Check out is unavailable: ${loans.error}`} />}
       <OutNow list={checkouts} names={names} canWrite={canWrite} onReturn={setReturning} />
 
-      <div className="panel flush">
+      <div className={`panel flush${asList ? ' store-listing' : ''}`}>
         <div className="panel-head">
           <div className="toolbar"><input className="input" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="store-bar">
             {dirty && <span className="store-dirty">Unsaved changes</span>}
-            <button className="btn sm" onClick={resetWidths}>Reset columns</button>
+            {wide && canWrite && <button className="btn sm" onClick={() => setView(asList ? 'sheet' : 'list')}>{asList ? 'Edit as sheet' : 'Back to list'}</button>}
+            {!asList && <button className="btn sm" onClick={resetWidths}>Reset columns</button>}
             <span className="muted">{rows.length} items</span>
           </div>
         </div>
-        {loading && !data ? <Loading /> : (
+        {loading && !data ? <Loading /> : asList ? (
+          <div className={`store-split${selected ? ' open' : ''}`}>
+            {shown.length === 0 ? <div className="empty">{empty}</div> : (
+              <StoreList rows={shown} selectedKey={selectedKey} changed={changed} outs={outs} loansReady={!loans.error && !!loans.data} canWrite={canWrite}
+                onSelect={setSelectedKey} onCheckout={setTakingKey} />
+            )}
+            {selected && (
+              <StoreDetail key={selected.key} row={selected} canWrite={canWrite} locations={locations} out={(selected.id && outs.get(selected.id)) || 0}
+                onEdit={(patch) => edit(selected.key, patch)} onPickImages={(files) => pickImages(selected, files)}
+                onRemoveImage={(n) => removeImage(selected, n)} onDelete={() => removeRow(selected)} onClose={() => setSelectedKey(null)} />
+            )}
+          </div>
+        ) : (
           <div className="table-wrap">
             <table className="table store-sheet" ref={tableRef}>
               <colgroup>{widths.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
@@ -248,7 +255,7 @@ export default function StorePage() {
                 ))}
               </tr></thead>
               <tbody>
-                {shown.length === 0 && <tr><td colSpan={14} className="empty">{rows.length ? 'No rows match.' : canWrite ? 'The store is empty. Use “Add item” to start.' : 'The store is empty.'}</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={14} className="empty">{empty}</td></tr>}
                 {shown.map((r) => (
                   <tr key={r.key} className={expanded.includes(r.key) ? 'm-open' : undefined}>
                     <td className="m-item m-extra" data-label="Item name"><input className="input" value={r.item} disabled={!canWrite} onChange={(e) => edit(r.key, { item: e.target.value })} placeholder="Item" /></td>
