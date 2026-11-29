@@ -1,22 +1,28 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ExpiryAlerts, type ExpiryAlert } from '@/components/ExpiryAlerts';
 import { Money, Riyal } from '@/components/Money';
 import { useApp } from '@/components/Providers';
 import { ErrorBox, Loading, OPEN_QUOTE, PageHead, StatCard } from '@/components/ui';
+import { alertTone } from '@/lib/expiry';
 import { useQuery } from '@/lib/hooks';
-import { monthLabel, periodLabel } from '@/lib/format';
+import { monthLabel, periodLabel, today } from '@/lib/format';
 import { PAYROLL_SIDE, PETTY_SIDE, QUOTE_SIDE } from '@/lib/roles';
 import { fetchAll, supabase, supabaseFor, unwrap } from '@/lib/supabase';
-import type { Company, PayrollPeriod, PcSummaryRow, QuotationStatus, Role } from '@/lib/types';
+import type { Company, Employee, PayrollPeriod, PcSummaryRow, QuotationStatus, Role } from '@/lib/types';
 
 interface Row {
   company: Company; role: Role;
   quotes: { open: number; openValue: number; approved: number; approvedValue: number } | null;
   payroll: { processed: number; processedTotal: number; pending: { label: string; status: string; net: number }[]; pendingTotal: number } | null;
+  alerts: ExpiryAlert[];
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const EXPIRIES = [
+  ['work_permit_expiry_date', 'Work permit'], ['iqama_expiry_date', 'Iqama'], ['tamin_expiry_date', 'Tamin (insurance)'],
+] as const;
 
 export default function AllCompanies() {
   const { companies, switchCompany } = useApp();
@@ -42,7 +48,7 @@ export default function AllCompanies() {
     const rows = await Promise.all(companies.map(async (company): Promise<Row> => {
       const role = roles.get(company.id) ?? 'viewer';
       const sb = supabaseFor(company.id);
-      const row: Row = { company, role, quotes: null, payroll: null };
+      const row: Row = { company, role, quotes: null, payroll: null, alerts: [] };
 
       if (QUOTE_SIDE.includes(role)) {
         const q = unwrap(await sb.from('quotations').select('status, amount')) as { status: QuotationStatus; amount: number }[];
@@ -55,6 +61,15 @@ export default function AllCompanies() {
       }
 
       if (PAYROLL_SIDE.includes(role)) {
+        const staff = await fetchAll<Pick<Employee, 'id' | 'emp_code' | 'name' | (typeof EXPIRIES)[number][0]>>((f, t) =>
+          sb.from('employees').select('id, emp_code, name, work_permit_expiry_date, iqama_expiry_date, tamin_expiry_date').eq('status', 'active').order('id').range(f, t));
+        const asAt = today();
+        for (const e of staff) for (const [field, item] of EXPIRIES) {
+          const date = e[field];
+          const tone = alertTone(date, asAt);
+          if (date && tone) row.alerts.push({ key: `${e.id}-${field}`, employeeId: e.id, employee: e.name, code: e.emp_code, companyId: company.id, company: company.name, item, date, tone });
+        }
+
         const periods = unwrap(await sb.from('payroll_periods').select('*').eq('year', year)) as PayrollPeriod[];
         const net = new Map<string, number>();
         if (periods.length) {
@@ -89,7 +104,7 @@ export default function AllCompanies() {
 
   return (
     <>
-      <PageHead eyebrow="Group" title="All Companies" sub={`Quotations, petty cash and payroll across every company you can access · ${year}`} />
+      <PageHead eyebrow="Group" title="All Companies" sub={`Expiry alerts, quotations, petty cash and payroll across every company you can access · ${year}`} />
       {error && <ErrorBox error={error} />}
       {loading ? <Loading /> : (
         <>
@@ -99,6 +114,10 @@ export default function AllCompanies() {
             <StatCard label={`Payroll Processed ${year}`} icon={<Riyal />} value={<Money v={tot.paid} dp={0} />} note="Approved or completed" />
             <StatCard label="Pending Payroll" icon="◔" value={tot.pend} note="Months not yet approved" />
           </section>
+
+          {rows.some((r) => PAYROLL_SIDE.includes(r.role)) && (
+            <ExpiryAlerts alerts={rows.flatMap((r) => r.alerts)} onOpen={(a) => switchCompany(a.companyId, `/adminconsole/employees/${a.employeeId}`)} />
+          )}
 
           <div className="panel flush" style={{ marginBottom: 18 }}>
             <div className="panel-head"><div className="panel-title">Quotations</div></div>
