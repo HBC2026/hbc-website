@@ -23,10 +23,13 @@
 .ol-cmd svg { color: var(--ol-blue); }
 .ol-icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--ol-dim); cursor: pointer; }
 .ol-icon-btn:hover { background: #ececec; color: var(--ol-text); }
+.ol-icon-btn[aria-label="Close"] { width: 36px; height: 36px; border: 1px solid #c8c8c8; background: #fff; color: var(--ol-text); }
+.ol-icon-btn[aria-label="Close"] svg { width: 20px; height: 20px; }
 .ol-search { margin-left: auto; display: flex; align-items: center; gap: 6px; height: 32px; width: min(280px, 100%); padding: 0 10px; border: 1px solid #c8c8c8; border-bottom-color: #8a8a8a; border-radius: 6px; background: #fff; color: var(--ol-dim); }
 .ol-search:focus-within { border-bottom: 2px solid var(--ol-blue); }
 .ol-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ol-text); }
-.ol-search button { display: grid; place-items: center; border: 0; background: none; color: var(--ol-dim); cursor: pointer; }
+.ol-search button { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -6px; border: 0; border-radius: 6px; background: #ececec; color: var(--ol-text); cursor: pointer; }
+.ol-search button svg { width: 16px; height: 16px; }
 .ol-banner { padding: 8px 14px; font-size: 12px; background: #fdf3f4; color: #a4262c; border-bottom: 1px solid #f1c9cc; }
 
 /* ---- panes ---- */
@@ -107,7 +110,9 @@
 .ol-msg.current.open .ol-msg-name { color: var(--ol-blue); }
 .ol-chip.btn-like { cursor: pointer; font-family: inherit; }
 .ol-chip.btn-like:hover { background: var(--ol-blue-soft); border-color: var(--ol-blue); }
-.ol-chip button { display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: var(--ol-dim); padding: 0; }
+.ol-chip button { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: -4px -6px -4px 0; border: 0; border-radius: 50%; background: #e6e6e6; cursor: pointer; color: var(--ol-text); padding: 0; }
+.ol-chip button svg { width: 15px; height: 15px; }
+.ol-chip button:hover { background: var(--red); color: #fff; }
 .ol-thread-foot { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 22px 0; border-top: 1px solid var(--ol-line); margin: 0 14px; }
 
 /* ---- compose ---- */

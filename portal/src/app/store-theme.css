@@ -103,8 +103,7 @@ body.store-wide table.table tbody tr:nth-child(even) { background: transparent; 
 /* the topbar is 66px and sticky, so the pane stops below it; its title and close button stay while it scrolls */
 body.store-wide .store-detail { padding-top: 0; }
 body.store-wide .store-detail-head { position: sticky; top: 0; z-index: 3; align-items: center; margin: 0 -24px; padding: 18px 24px 14px; background: #fff; border-bottom: 1px solid var(--border); }
-body.store-wide .store-detail-head .modal-x { flex: none; width: 34px; height: 34px; border-radius: 9px; }
-body.store-wide .store-detail-head .modal-x:hover { background: var(--surface-soft); }
+body.store-wide .store-detail-head .modal-x { margin: 0; }
 body.store-wide .store-detail-empty { padding-top: 24px; }
 /* closed history headings sit close together so the inventory stays near the top */
 body.store-wide .content .panel.store-fold { margin-bottom: 12px; }
