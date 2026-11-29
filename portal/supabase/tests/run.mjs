@@ -154,6 +154,23 @@ ok((await q(`select number from quotations where id = '${hbcQ}'`))[0].number.sta
 await as(U1, MD);
 await throws(`select set_quotation_status('${hbcQ}', 'approved')`, "cannot change another company's quotation", /not found/i);
 
+// ---- delete quotation (0049)
+await db.exec('reset role');
+await db.exec(mig('0049_delete_quotation.sql'));
+await as(U1, MD);
+await throws(`select delete_quotation('${hbcQ}')`, "cannot delete another company's quotation", /not found/i);
+await as(U2, HBC);
+await throws(`select delete_quotation('${hbcQ}')`, 'payroll role cannot delete a quotation', /Not permitted/);
+await as(U1, HBC);
+const goneQ = (await q(`select create_quotation(${qpayload}) id`))[0].id;
+await db.exec(`select delete_quotation('${goneQ}')`);
+await db.exec('reset role');
+ok((await q(`select (select count(*) from quotations where id = '${goneQ}')
+  + (select count(*) from quotation_revisions where quotation_id = '${goneQ}')
+  + (select count(*) from quotation_items i where not exists (select 1 from quotation_revisions r where r.id = i.revision_id)) c`))[0].c == 0,
+  'delete removes the quotation, its revisions and items');
+ok((await q(`select count(*) c from audit_logs where action = 'quotation.deleted' and record_id = '${goneQ}'`))[0].c == 1, 'delete is recorded in the audit log');
+
 // ---- audit scoping
 await as(U1, HBC);
 const hbcAudit = await count('audit_logs');

@@ -125,23 +125,25 @@ export default function AllCompanies() {
             <ExpiryAlerts alerts={rows.flatMap((r) => r.alerts)} onOpen={(a) => switchCompany(a.companyId, `/adminconsole/employees/${a.employeeId}`)} />
           )}
 
-          <div className="panel flush" style={{ marginBottom: 18 }}>
-            <div className="panel-head"><div className="panel-title">Quotations</div></div>
-            <div className="table-wrap"><table className="table">
-              <thead><tr><th>Company</th><th className="r">Open</th><th className="r">Open value</th><th className="r">Approved</th><th className="r">Approved value</th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.company.id} {...go(r.company.id, '/adminconsole/quotations')}>
-                    <td className="strong">{r.company.name}</td>
-                    <td className="r">{r.quotes?.open ?? dash}</td>
-                    <td className="r">{r.quotes ? <Money v={r.quotes.openValue} dp={0} /> : dash}</td>
-                    <td className="r">{r.quotes?.approved ?? dash}</td>
-                    <td className="r">{r.quotes ? <Money v={r.quotes.approvedValue} dp={0} /> : dash}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          </div>
+          {tot.openQ > 0 && (
+            <div className="panel flush" style={{ marginBottom: 18 }}>
+              <div className="panel-head"><div className="panel-title">Quotations</div></div>
+              <div className="table-wrap"><table className="table">
+                <thead><tr><th>Company</th><th className="r">Open</th><th className="r">Open value</th><th className="r">Approved</th><th className="r">Approved value</th></tr></thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.company.id} {...go(r.company.id, '/adminconsole/quotations')}>
+                      <td className="strong">{r.company.name}</td>
+                      <td className="r">{r.quotes?.open ?? dash}</td>
+                      <td className="r">{r.quotes ? <Money v={r.quotes.openValue} dp={0} /> : dash}</td>
+                      <td className="r">{r.quotes?.approved ?? dash}</td>
+                      <td className="r">{r.quotes ? <Money v={r.quotes.approvedValue} dp={0} /> : dash}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table></div>
+            </div>
+          )}
 
           <div className="panel flush" style={{ marginBottom: 18 }}>
             <div className="panel-head"><div className="panel-title">Petty Cash (shared by all companies)</div></div>

@@ -140,3 +140,5 @@ Administrator-only module (sidebar → **JSA Management**): dashboard, JSA works
 - Word (`.docx`) and PDF are built in the browser; **Print preview** uses the browser print dialog (A4, landscape/portrait per template).
 
 **Tests** (no Supabase needed): `npm run test:jsa` (parser, merge rules, validation, AI provider layer, Word/PDF import) and `npm i --no-save @electric-sql/pglite && node supabase/tests/jsa.mjs` (migration, RLS, finalization/immutability).
+
+Run `supabase/migrations/0049_delete_quotation.sql` once in the SQL Editor **before** deploying. A quotation page then has **Delete quotation** (administrator and quotations roles): it permanently removes the quotation with all its revisions and keeps an entry in the audit log. The Quotations table on All Companies shows only while some company has an open quotation (draft, submitted or revised).

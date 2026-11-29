@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Money, Riyal } from '@/components/Money';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { QuotationDoc } from '@/components/Docs';
 import { useApp } from '@/components/Providers';
@@ -14,7 +14,8 @@ import type { Quotation, QuotationRevision, QuotationStatus } from '@/lib/types'
 
 export default function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
-  const { profile, settings, toast } = useApp();
+  const { profile, settings, toast, confirmDialog } = useApp();
+  const router = useRouter();
   const canWrite = can(profile!.role, 'quotations:write');
   const sb = supabase();
   const [sel, setSel] = useState<number | null>(null);
@@ -38,6 +39,13 @@ export default function QuotationDetail() {
     toast(`Status changed to ${QUOTE_LABEL[status]}`); reload();
   }
 
+  async function remove() {
+    if (!(await confirmDialog({ title: 'Delete quotation', message: `Delete ${q.number} (${q.client}) with all its revisions? This cannot be undone.`, confirmLabel: 'Delete', danger: true }))) return;
+    const { error } = await sb.rpc('delete_quotation', { p_id: id });
+    if (error) return toast(error.message, true);
+    toast('Quotation deleted'); router.replace('/adminconsole/quotations');
+  }
+
   return (
     <>
       <PageHead eyebrow="Quotation" title={q.number} sub={`${q.client}${q.project ? ` · ${q.project}` : ''}`}>
@@ -45,6 +53,7 @@ export default function QuotationDetail() {
         {canWrite && <Link href={`/adminconsole/quotations/${id}/revise`} className="btn">Revise</Link>}
         <button className="btn primary" onClick={() => window.print()}>Print</button>
         <button className="btn" onClick={() => window.print()} title="Choose “Save as PDF” as the destination in the print dialog">Download PDF</button>
+        {canWrite && <button className="btn danger" onClick={remove}>Delete quotation</button>}
       </PageHead>
 
       <div className="grid-2 no-print" style={{ gridTemplateColumns: '1fr 1.3fr', marginBottom: 20 }}>
