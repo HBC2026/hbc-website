@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { useApp } from './Providers';
-import { ErrorBox, Field, Loading, Select } from './ui';
+import { ErrorBox, Field, Loading, Modal, Select } from './ui';
 import { useQuery } from '@/lib/hooks';
 import { fmtDate } from '@/lib/format';
 import { EMP_DOC_BUCKET, supabase, unwrap } from '@/lib/supabase';
@@ -13,6 +13,10 @@ const ALLOWED = /\.(pdf|png|jpe?g|webp|heic|docx?|xlsx?)$/i;
 
 const fmtSize = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
+// what the browser can show itself; anything else (Word, Excel, HEIC) is download only
+const kindOf = (name: string) => (/\.(png|jpe?g|webp)$/i.test(name) ? 'image' : /\.pdf$/i.test(name) ? 'pdf' : 'file');
+const extOf = (name: string) => name.split('.').pop()?.toUpperCase() ?? 'FILE';
+
 /** Document box on the employee profile: iqama copy, passport, contract, etc. Files live in a private bucket. */
 export function EmployeeDocuments({ employeeId, canWrite }: { employeeId: string; canWrite: boolean }) {
   const { company, toast, confirmDialog } = useApp();
@@ -22,8 +26,18 @@ export function EmployeeDocuments({ employeeId, canWrite }: { employeeId: string
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const docs = useQuery(async () =>
-    unwrap(await sb.from('employee_documents').select('*').eq('employee_id', employeeId).order('created_at', { ascending: false })) as EmployeeDocument[], [employeeId]);
+  const [preview, setPreview] = useState<{ doc: EmployeeDocument; url: string } | null>(null);
+
+  const docs = useQuery(async () => {
+    const rows = unwrap(await sb.from('employee_documents').select('*').eq('employee_id', employeeId).order('created_at', { ascending: false })) as EmployeeDocument[];
+    const thumbs = new Map<string, string>();
+    const images = rows.filter((d) => kindOf(d.file_name) === 'image').map((d) => d.file_path);
+    if (images.length) {
+      const { data } = await sb.storage.from(EMP_DOC_BUCKET).createSignedUrls(images, 3600);
+      data?.forEach((s) => { if (s.path && s.signedUrl) thumbs.set(s.path, s.signedUrl); });
+    }
+    return rows.map((d) => ({ ...d, thumb: thumbs.get(d.file_path) }));
+  }, [employeeId]);
 
   async function upload(file: File | undefined | null) {
     if (!file || !company) return;
@@ -45,10 +59,21 @@ export function EmployeeDocuments({ employeeId, canWrite }: { employeeId: string
     toast('Document uploaded'); docs.reload();
   }
 
-  async function open(d: EmployeeDocument) {
-    const { data, error } = await sb.storage.from(EMP_DOC_BUCKET).createSignedUrl(d.file_path, 60);
-    if (error || !data) return toast(error?.message ?? 'Could not open the document', true);
-    window.open(data.signedUrl, '_blank', 'noopener');
+  // a fresh link each time, so a page left open for hours still previews and downloads
+  async function signedUrl(d: EmployeeDocument, download?: boolean) {
+    const { data, error } = await sb.storage.from(EMP_DOC_BUCKET).createSignedUrl(d.file_path, 300, download ? { download: d.file_name } : undefined);
+    if (error || !data) { toast(error?.message ?? 'Could not open the document', true); return null; }
+    return data.signedUrl;
+  }
+
+  async function view(d: EmployeeDocument) {
+    const url = await signedUrl(d);
+    if (url) setPreview({ doc: d, url });
+  }
+
+  async function download(d: EmployeeDocument) {
+    const url = await signedUrl(d, true);
+    if (url) window.location.assign(url);   // served as an attachment, so the page stays where it is
   }
 
   async function remove(d: EmployeeDocument) {
@@ -76,24 +101,37 @@ export function EmployeeDocuments({ employeeId, canWrite }: { employeeId: string
       {docs.error && <ErrorBox error={docs.error} />}
       {docs.loading ? <Loading /> : (
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>Type</th><th>Title</th><th>File</th><th className="r">Size</th><th>Uploaded</th><th /></tr></thead>
+          <thead><tr><th>Preview</th><th>Type</th><th>Title</th><th>File</th><th className="r">Size</th><th>Uploaded</th><th /></tr></thead>
           <tbody>
             {(docs.data ?? []).map((d) => (
               <tr key={d.id}>
+                <td>
+                  <button type="button" className="doc-thumb" onClick={() => view(d)} aria-label={`Preview ${d.title || d.file_name}`}>
+                    {d.thumb ? <img src={d.thumb} alt="" loading="lazy" /> : extOf(d.file_name)}
+                  </button>
+                </td>
                 <td><span className="badge">{d.doc_type}</span></td>
                 <td className="strong">{d.title || '—'}</td>
                 <td className="muted">{d.file_name}</td>
                 <td className="r muted">{fmtSize(d.file_size)}</td>
                 <td>{fmtDate(d.created_at)}</td>
                 <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                  <button className="btn sm" onClick={() => open(d)}>Open</button>{' '}
+                  <button className="btn sm" onClick={() => download(d)}>Download</button>{' '}
                   {canWrite && <button className="btn sm danger" onClick={() => remove(d)}>Delete</button>}
                 </td>
               </tr>
             ))}
-            {(docs.data ?? []).length === 0 && <tr><td colSpan={6}><div className="empty">No documents uploaded yet.</div></td></tr>}
+            {(docs.data ?? []).length === 0 && <tr><td colSpan={7}><div className="empty">No documents uploaded yet.</div></td></tr>}
           </tbody>
         </table></div>
+      )}
+      {preview && (
+        <Modal wide title={preview.doc.title || preview.doc.file_name} onClose={() => setPreview(null)}
+          footer={<button className="btn primary" onClick={() => download(preview.doc)}>Download</button>}>
+          {kindOf(preview.doc.file_name) === 'image' ? <img className="doc-preview" src={preview.url} alt={preview.doc.file_name} />
+            : kindOf(preview.doc.file_name) === 'pdf' ? <iframe className="doc-preview pdf" src={preview.url} title={preview.doc.file_name} />
+              : <div className="empty">No preview for {extOf(preview.doc.file_name)} files. Download it to view.</div>}
+        </Modal>
       )}
     </div>
   );
