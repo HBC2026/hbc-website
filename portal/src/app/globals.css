@@ -1021,12 +1021,10 @@ table.rep td { padding: 6px 10px; }
   .stats.slim .stat-icon { display: none; }
 }
 
-/* ---------------- expiry alerts: hazard theme, coloured by the worst alert ---------------- */
+/* ---------------- expiry alerts: warning theme, coloured by the worst alert ---------------- */
 .panel.alerts { --tone: var(--green); --tone-soft: var(--green-soft); --tone-ink: var(--green); border-color: var(--tone); }
 .panel.alerts.red { --tone: var(--red); --tone-soft: var(--red-soft); --tone-ink: #8f2f2f; }
 .panel.alerts.gold { --tone: #d99a2b; --tone-soft: var(--gold-soft); --tone-ink: #7a5418; }
-.panel.alerts::before { content: ""; display: block; height: 6px; background: var(--tone); }
-.panel.alerts.red::before, .panel.alerts.gold::before { background: repeating-linear-gradient(135deg, var(--tone) 0 10px, #1f2430 10px 20px); }
 .panel.alerts .panel-head { background: var(--tone-soft); border-radius: 0; border-bottom-color: var(--tone); }
 .panel.alerts .panel-title { display: flex; align-items: center; gap: 9px; color: var(--tone-ink); font-size: 15px; }
 .alerts-sign { width: 24px; height: 22px; display: grid; place-items: end center; padding-bottom: 2px; background: var(--tone); color: #fff; font-size: 12px; font-weight: 800; line-height: 1; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
