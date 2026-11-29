@@ -8,3 +8,8 @@ assert.equal(available(3, 2), 1);
 assert.equal(available(0.3, 0.1), 0.2);
 assert.equal(available(1, 2), 0);
 console.log('All passed');
+
+// a refused quantity names the item (rows have no visible numbers)
+const { shortMessage } = await import('../src/lib/storeCheckout.ts');
+assert.equal(shortMessage('Angle grinder', 2), '“Angle grinder”: quantity cannot be less than the 2 still out');
+console.log('Name in message passed');

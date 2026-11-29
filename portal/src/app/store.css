@@ -103,9 +103,19 @@
 .store-co p { margin: 0; }
 @media (min-width: 801px) {
   .store-sheet .store-out { padding: 3px 6px; }
-  .store-sheet .store-out .btn.sm { padding: 3px 8px; font-size: 11px; min-height: 0; white-space: nowrap; }
+  .store-sheet .store-out .btn.sm { max-width: 100%; padding: 3px 5px; font-size: 11px; line-height: 1.15; min-height: 0; white-space: normal; }
 }
 @media (max-width: 800px) {
   .store-out .btn, .store-log td .btn, .modal:has(.store-co) .modal-foot .btn { min-height: 44px; }
   .store-co .input { font-size: 16px; min-height: 44px; }
+}
+@media (max-width: 800px) {
+  /* phone: each open checkout is two short lines, so a long list does not bury the items */
+  .store-open table.table:not(.sheet) tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 8px 14px; }
+  .store-open table.table:not(.sheet) td[data-label] { display: block; width: auto; padding: 0; text-align: left; }
+  .store-open table.table:not(.sheet) td[data-label]:not([data-label=""])::before { content: none; }
+  .store-open table.table:not(.sheet) td[data-label="Item"] { width: 100%; font-weight: 700; }
+  .store-open table.table:not(.sheet) td[data-label="Qty"]:not([data-label=""])::before { content: '× '; }
+  .store-open table.table:not(.sheet) td[data-label="Since"]:not([data-label=""])::before { content: 'since '; }
+  .store-open table.table:not(.sheet) td[data-label=""] { margin-left: auto; }
 }

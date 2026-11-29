@@ -20,3 +20,6 @@ export function outByItem(list: Checkout[]): Map<string, number> {
 }
 
 export const available = (savedQty: number, out: number): number => Math.max(0, two(savedQty - out));
+
+/** Names the item: the sheet shows no row numbers, and a search or a phone layout moves rows around. */
+export const shortMessage = (item: string, out: number): string => `“${item}”: quantity cannot be less than the ${out} still out`;

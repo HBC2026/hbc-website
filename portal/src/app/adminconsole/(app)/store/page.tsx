@@ -9,7 +9,7 @@ import { DatePicker, ErrorBox, Field, Loading, Modal, PageHead, Select, SuggestI
 import { fmtDate, today } from '@/lib/format';
 import { useQuery } from '@/lib/hooks';
 import { can } from '@/lib/roles';
-import { available, outByItem, type Checkout } from '@/lib/storeCheckout';
+import { available, outByItem, shortMessage, type Checkout } from '@/lib/storeCheckout';
 import { MAX_PHOTOS, STORE_BUCKET as BUCKET, uploadStorePhoto } from '@/lib/storePhoto';
 import { fetchAll, getCompanyId, supabase, unwrap } from '@/lib/supabase';
 
@@ -165,7 +165,7 @@ export default function StorePage() {
     if (early >= 0) return toast(`Row ${early + 1}: out-of-commission date is before the purchase date`, true);
     if (rows.some((r) => !(Number(r.qty) >= 0) || r.qty.trim() === '')) return toast('Quantity must be a number, 0 or more', true);
     const short = rows.findIndex((r) => r.id && Number(r.qty) < (outs.get(r.id) ?? 0));
-    if (short >= 0) return toast(`Row ${short + 1}: quantity cannot be less than the ${outs.get(rows[short].id!)} still out`, true);
+    if (short >= 0) return toast(shortMessage(rows[short].item, outs.get(rows[short].id!)!), true);
     setSigning(true);
   }
 

@@ -84,9 +84,9 @@ export function ReturnModal({ checkout, onDone, onClose }: { checkout: Checkout;
 /** `names` is item id -> name on the sheet; a deleted item falls back to the name kept on the checkout. */
 const nameOf = (c: Checkout, names: Map<string, string>) => (c.item_id && names.get(c.item_id)) || c.item_name;
 
-function Panel({ title, heads, children }: { title: string; heads: ReactNode; children: ReactNode }) {
+function Panel({ title, heads, children, className = '' }: { title: string; heads: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className="panel flush store-log">
+    <div className={`panel flush store-log ${className}`}>
       <div className="panel-head"><h3 style={{ margin: 0 }}>{title}</h3></div>
       <div className="table-wrap">
         <table className="table"><thead><tr>{heads}</tr></thead><tbody>{children}</tbody></table>
@@ -101,7 +101,7 @@ export function OutNow({ list, names, canWrite, onReturn }: {
   const open = list.filter((c) => stillOut(c) > 0);
   if (!open.length) return null;
   return (
-    <Panel title="Out now" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Site</th><th>Since</th><th /></>}>
+    <Panel title={`Out now (${open.length})`} className="store-open" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Site</th><th>Since</th><th /></>}>
       {open.map((c) => (
         <tr key={c.id}>
           <td data-label="Item">{nameOf(c, names)}</td>
