@@ -40,7 +40,7 @@ function actualLife(from: string, to: string): string {
 }
 const HEADS: [string, boolean][] = [
   ['Item', false], ['Description', false], ['Date of purchase', false], ['Warranty', false], ['Useful life (yrs)', true], ['Date out of commission', false], ['Total actual life', false],
-  ['Location', false], ['Qty', true], ['Condition', false], ['Status', false], ['Photos', false], ['', false],
+  ['Location', false], ['Qty', true], ['Condition', false], ['Status', false], ['', false], ['', false],
 ];
 const DEFAULT_WIDTHS = [10, 12, 8, 7, 5.5, 8, 7, 8, 4.5, 7, 7, 12, 4];   // % of the table, always totals 100
 const MIN_W = 2.5;
@@ -76,6 +76,7 @@ export default function StorePage() {
   const [adding, setAdding] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);   // saved rows deleted on screen; only these are deleted on Save
   const [q, setQ] = useState('');
+  const [expanded, setExpanded] = useState<string[]>([]);   // phone cards showing all their details
   const tableRef = useRef<HTMLTableElement>(null);
   const [widths, setWidths] = useState<number[]>(DEFAULT_WIDTHS);
   useEffect(() => {
@@ -194,7 +195,7 @@ export default function StorePage() {
               <colgroup>{widths.map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
               <thead><tr>
                 {HEADS.map(([label, right], i) => (
-                  <th key={label || 'del'} className={right ? 'r' : ''}>
+                  <th key={i} className={right ? 'r' : ''}>
                     {label}
                     {i < HEADS.length - 1 && <span className="col-grip" onPointerDown={(e) => startResize(e, i)} onDoubleClick={resetWidths} title="Drag to resize · double-click to reset" />}
                   </th>
@@ -203,22 +204,23 @@ export default function StorePage() {
               <tbody>
                 {shown.length === 0 && <tr><td colSpan={13} className="empty">{rows.length ? 'No rows match.' : canWrite ? 'The store is empty. Use “Add item” to start.' : 'The store is empty.'}</td></tr>}
                 {shown.map((r) => (
-                  <tr key={r.key}>
-                    <td><input className="input" value={r.item} disabled={!canWrite} onChange={(e) => edit(r.key, { item: e.target.value })} placeholder="Item" /></td>
-                    <td><input className="input" value={r.description} title={r.description} maxLength={200} disabled={!canWrite} onChange={(e) => edit(r.key, { description: e.target.value })} placeholder="Short description" /></td>
-                    <td>{canWrite ? <DatePicker value={r.purchase_date} onChange={(v) => edit(r.key, { purchase_date: v })} /> : fmtDate(r.purchase_date)}</td>
-                    <td><input className="input" value={r.warranty} disabled={!canWrite} onChange={(e) => edit(r.key, { warranty: e.target.value })} placeholder="e.g. 2 years / none" /></td>
-                    <td className="r"><input className="input qty-in" inputMode="decimal" value={r.useful_life} disabled={!canWrite} onChange={(e) => edit(r.key, { useful_life: e.target.value })} placeholder="yrs" /></td>
-                    <td>{canWrite ? <DatePicker value={r.decommission_date} onChange={(v) => edit(r.key, { decommission_date: v })} /> : fmtDate(r.decommission_date)}</td>
-                    <td><b>{actualLife(r.purchase_date, r.decommission_date)}</b></td>
-                    <td>{canWrite
+                  <tr key={r.key} className={expanded.includes(r.key) ? 'm-open' : undefined}>
+                    <td className="m-item m-extra" data-label="Item name"><input className="input" value={r.item} disabled={!canWrite} onChange={(e) => edit(r.key, { item: e.target.value })} placeholder="Item" /></td>
+                    <td className="m-desc m-extra" data-label="Description"><input className="input" value={r.description} title={r.description} maxLength={200} disabled={!canWrite} onChange={(e) => edit(r.key, { description: e.target.value })} placeholder="Short description" /></td>
+                    <td className="m-extra" data-label="Date of purchase">{canWrite ? <DatePicker value={r.purchase_date} onChange={(v) => edit(r.key, { purchase_date: v })} /> : fmtDate(r.purchase_date)}</td>
+                    <td className="m-extra" data-label="Warranty"><input className="input" value={r.warranty} disabled={!canWrite} onChange={(e) => edit(r.key, { warranty: e.target.value })} placeholder="e.g. 2 years / none" /></td>
+                    <td className="r m-extra" data-label="Useful life (yrs)"><input className="input qty-in" inputMode="decimal" value={r.useful_life} disabled={!canWrite} onChange={(e) => edit(r.key, { useful_life: e.target.value })} placeholder="yrs" /></td>
+                    <td className="m-extra" data-label="Date out of commission">{canWrite ? <DatePicker value={r.decommission_date} onChange={(v) => edit(r.key, { decommission_date: v })} /> : fmtDate(r.decommission_date)}</td>
+                    <td className="m-extra" data-label="Total actual life"><b>{actualLife(r.purchase_date, r.decommission_date)}</b></td>
+                    <td className="m-extra" data-label="Location">{canWrite
                       ? <SuggestInput value={r.location} onChange={(v) => edit(r.key, { location: v })} options={locations} />
                       : r.location}</td>
-                    <td className="r"><input className="input qty-in" inputMode="decimal" value={r.qty} disabled={!canWrite} onChange={(e) => edit(r.key, { qty: e.target.value })} /></td>
-                    <td><Select value={r.condition} disabled={!canWrite} onChange={(e) => edit(r.key, { condition: e.target.value })}>{CONDITIONS.map((c) => <option key={c}>{c}</option>)}</Select></td>
-                    <td><Select value={r.status} disabled={!canWrite} onChange={(e) => edit(r.key, { status: e.target.value })}>{STATUSES.map((c) => <option key={c}>{c}</option>)}</Select></td>
-                    <td>
+                    <td className="r m-qty m-extra" data-label="Qty"><input className="input qty-in" inputMode="decimal" value={r.qty} disabled={!canWrite} onChange={(e) => edit(r.key, { qty: e.target.value })} /></td>
+                    <td className="m-extra" data-label="Condition"><Select value={r.condition} disabled={!canWrite} onChange={(e) => edit(r.key, { condition: e.target.value })}>{CONDITIONS.map((c) => <option key={c}>{c}</option>)}</Select></td>
+                    <td className="m-status m-extra" data-label="Status"><Select value={r.status} disabled={!canWrite} onChange={(e) => edit(r.key, { status: e.target.value })}>{STATUSES.map((c) => <option key={c}>{c}</option>)}</Select></td>
+                    <td className="m-photo">
                       <div className="store-att">
+                        {r.photos.length === 0 && <span className="store-nophoto">No photo</span>}
                         {r.photos.map((p, n) => (
                           <span className="store-shot" key={p.path ?? p.preview}>
                             {p.preview && <a href={p.preview} target="_blank" rel="noreferrer"><img className="store-thumb" src={p.preview} alt={`Photo ${n + 1}`} /></a>}
@@ -232,6 +234,13 @@ export default function StorePage() {
                           </>
                         )}
                       </div>
+                    </td>
+                    <td className="m-title"><b>{r.item || 'Unnamed item'}</b>{r.description && <span>{r.description}</span>}</td>
+                    <td className="m-more">
+                      <button type="button" className="m-toggle" aria-expanded={expanded.includes(r.key)}
+                        onClick={() => setExpanded((k) => (k.includes(r.key) ? k.filter((x) => x !== r.key) : [...k, r.key]))}>
+                        {expanded.includes(r.key) ? 'Show less ▴' : 'Show more ▾'}
+                      </button>
                     </td>
                     <td className="del-cell">{canWrite && (
                       <button className="icon-btn" onClick={() => removeRow(r)} aria-label="Delete row" title="Delete row">
