@@ -97,7 +97,7 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => { cancelled = true; sub.subscription.unsubscribe(); };
   }, [reloadSettings]);
 
-  /** Switching reloads the app on the dashboard so no data from the other company stays on screen. */
+  /** Switching reloads the app on the home page so no data from the other company stays on screen. */
   const switchCompany = useCallback((id: string, to = '/adminconsole') => {
     setCompanyId(id);
     window.location.assign(to);

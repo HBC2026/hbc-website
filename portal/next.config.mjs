@@ -43,6 +43,10 @@ const nextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: '/', destination: '/index.html' }] };
   },
+  // All Companies used to live at /overview; keep old bookmarks working
+  async redirects() {
+    return [{ source: '/adminconsole/overview', destination: '/adminconsole', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },

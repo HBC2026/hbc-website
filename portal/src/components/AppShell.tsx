@@ -17,7 +17,6 @@ interface NavItem { href: string; label: string; icon: string; roles?: Role[] }
 interface NavGroup { label: string; icon: string; items: NavItem[] }
 
 const NAV: NavGroup[] = [
-  { label: 'Workspace', icon: '⌂', items: [{ href: '/adminconsole', label: 'Dashboard', icon: '⌂' }] },
   { label: 'Inbox', icon: '✉', items: [{ href: '/adminconsole/mail', label: 'Inbox', icon: '✉', roles: MAIL_SIDE }] },
   {
     label: 'Payroll', icon: '◫', items: [
@@ -64,7 +63,7 @@ const NAV: NavGroup[] = [
 ];
 
 // Petty cash and the store belong to no company: they sit under "All Companies" instead of in a company's menu
-const ALL = [...NAV.flatMap((g) => g.items), { href: '/adminconsole/overview', label: 'All Companies', icon: '◈' }, { href: '/adminconsole/pettycash', label: 'Petty Cash', icon: '◉' }, { href: '/adminconsole/store', label: 'Store Inventory', icon: '▦' }, { href: '/adminconsole/attendance-all', label: 'All Attendance', icon: '◧' }];
+const ALL = [...NAV.flatMap((g) => g.items), { href: '/adminconsole', label: 'All Companies', icon: '◈' }, { href: '/adminconsole/pettycash', label: 'Petty Cash', icon: '◉' }, { href: '/adminconsole/store', label: 'Store Inventory', icon: '▦' }, { href: '/adminconsole/attendance-all', label: 'All Attendance', icon: '◧' }];
 
 function activeHref(pathname: string): string | undefined {
   return ALL.filter((i) => (i.href === '/adminconsole' ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + '/')))
@@ -165,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const current = activeHref(pathname);
   const currentLabel = ALL.find((i) => i.href === current)?.label ?? 'Portal';
-  const atRoot = pathname === '/adminconsole' || pathname === '/adminconsole/overview';
+  const atRoot = pathname === '/adminconsole';
   function goBack() {
     if (window.history.length > 1) router.back();
     else router.push(pathname.split('/').slice(0, -1).join('/') || '/adminconsole');
@@ -183,11 +182,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className={`sidebar no-print${navOpen ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
         <button className="nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}>×</button>
         <div className="brand">
-          {companies.length > 1 && (
-            <Link href="/adminconsole/overview" title="All Companies" className={`nav-item nav-top${pathname === '/adminconsole/overview' ? ' active' : ''}`}>
-              <span className="nav-icon">◈</span>All Companies
-            </Link>
-          )}
+          <Link href="/adminconsole" title="All Companies" className={`nav-item nav-top${current === '/adminconsole' ? ' active' : ''}`}>
+            <span className="nav-icon">◈</span>All Companies
+          </Link>
           {PETTY_SIDE.includes(profile.role) && (
             <Link href="/adminconsole/pettycash" title="Petty Cash (shared by all companies)" className={`nav-item nav-top${current === '/adminconsole/pettycash' ? ' active' : ''}`}>
               <span className="nav-icon">◉</span>Petty Cash
