@@ -41,7 +41,7 @@ const run = async (f) => {
 for (const f of files) {
   if (f.startsWith('0007_')) await db.exec(`insert into auth.users (id, email) values ('${U1}', 'a@x.test')`);
   await run(f);
-  if (f.startsWith('0047_')) await run(f); // re-runnable
+  if (f.startsWith('0047_') || f.startsWith('0048_')) await run(f); // re-runnable
 }
 const HBC = (await q(`select id from companies where code = 'HBC'`))[0].id;
 for (const u of [U3, U4]) await db.exec(`insert into auth.users (id, email) values ('${u}', '${u}@x.test')`);
@@ -107,6 +107,36 @@ await db.exec(save((await sheet()).map((r) => (r.id === G ? { ...r, item: 'Big g
 await db.exec(save((await sheet()).filter((r) => r.id !== G), [G]));
 const kept = await q(`select item_id, item_name from store_checkouts`);
 ok(kept.length === 2 && kept.every((r) => r.item_id === null && r.item_name === 'Big grinder'), 'deleting a returned item keeps its history under its latest name');
+
+// 0048: the condition an item came back in, and items used up on site
+await as(U1, HBC);
+const H = (await q(add({ item: 'Hose', qty: 5 })))[0].id;
+const C3 = (await q(out(H, 'Hassan', 4)))[0].id;
+const withCond = (cond, n = 1) => `select store_return('${C3}', ${n}, '', '2026-11-30', ${cond})`;
+const hose = async () => (await q(`select * from store_items where id = '${H}'`))[0];
+ok(!(await fails(withCond("'Needs repair'"))), 'a return records the condition');
+ok((await q(`select to_jsonb(r) ->> 'condition' c from store_returns r where checkout_id = '${C3}'`))[0]?.c === 'Needs repair', 'the condition is stored on the return');
+ok((await hose()).condition === 'Good' && Number((await hose()).qty) === 5, "a return leaves the item's condition and quantity alone");
+ok((await msg(withCond("'Wet'"))).includes('Choose the condition'), 'an unknown condition is refused');
+ok(!(await fails(back(C3, 1))), 'a page that does not send a condition can still return');
+ok(Number((await c(C3)).returned_qty) === 2, 'a refused condition returns nothing');
+
+ok(!(await fails(withCond("'Used up'"))), 'a checkout can be marked used up');
+ok(Number((await hose()).qty) === 4 && Number((await c(C3)).returned_qty) === 3, 'used up lowers the total and leaves Out now');
+ok((await msg(withCond("'Used up'", 2))).includes('Only 1 still out.'), 'cannot use up more than is out');
+ok(Number((await hose()).qty) === 4, 'a refused use-up changes nothing');
+
+// a sheet opened before the use-up still says 5
+const sheetRows = async (change) => (await q(`select id, item, qty from store_items order by sort_order`)).map((r) => (r.id === H ? { ...r, ...change } : { ...r, qty_seen: r.qty }));
+await db.exec(save(await sheetRows({ qty: '5.00', qty_seen: 5 })));
+ok(Number((await hose()).qty) === 4, 'saving an older sheet does not add the used quantity back');
+await db.exec(save(await sheetRows({ qty: 7, qty_seen: 5 })));
+ok(Number((await hose()).qty) === 7, 'a quantity typed on the sheet is still saved');
+await db.exec(save(await sheetRows({ qty: 6 })));
+ok(Number((await hose()).qty) === 6, 'a page that does not send what it saw saves as before');
+
+await db.exec(withCond("'Used up'"));
+ok(Number((await hose()).qty) === 5, 'the rest of the checkout can be used up too');
 
 console.log(failed ? `\n${failed} FAILED` : '\nAll passed');
 process.exit(failed ? 1 : 0);

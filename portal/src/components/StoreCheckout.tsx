@@ -1,9 +1,9 @@
 'use client';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useApp } from '@/components/Providers';
-import { Field, Modal } from '@/components/ui';
+import { Field, Modal, Select } from '@/components/ui';
 import { fmtDate, today } from '@/lib/format';
-import { stillOut, type Checkout } from '@/lib/storeCheckout';
+import { stillOut, USED_UP, type Checkout } from '@/lib/storeCheckout';
 import { supabase } from '@/lib/supabase';
 
 /** `onDone(true)` after a save; `onDone(false)` after a refusal, so stale counts are refreshed while the form stays open. */
@@ -62,21 +62,31 @@ export function CheckoutModal({ itemId, itemName, available, onDone, onClose }: 
   );
 }
 
-export function ReturnModal({ checkout, onDone, onClose }: { checkout: Checkout; onDone: Done; onClose: () => void }) {
+export function ReturnModal({ checkout, conditions, onDone, onClose }: { checkout: Checkout; conditions: string[]; onDone: Done; onClose: () => void }) {
   const { toast } = useApp();
   const out = stillOut(checkout);
-  const [qty, setQty] = useState(String(out)), [note, setNote] = useState('');
+  const [qty, setQty] = useState(String(out)), [note, setNote] = useState(''), [condition, setCondition] = useState('');
+  const used = condition === USED_UP;
   const { busy, submit } = useSubmit(onDone);
   function go() {
     if (badQty(qty)) return toast('Quantity must be more than 0', true);
-    submit(() => supabase().rpc('store_return', { p_checkout: checkout.id, p_qty: Number(qty), p_note: note.trim(), p_date: today() }),
-      `Returned by ${checkout.taken_by}`);
+    if (!condition) return toast('Choose the condition', true);
+    submit(() => supabase().rpc('store_return', { p_checkout: checkout.id, p_qty: Number(qty), p_note: note.trim(), p_date: today(), p_condition: condition }),
+      used ? `Marked as used up by ${checkout.taken_by}` : `Returned by ${checkout.taken_by}`);
   }
   return (
-    <FormModal title={`Return · ${checkout.item_name}`} action="Return" busy={busy} onSubmit={go} onClose={onClose}>
+    <FormModal title={`Return · ${checkout.item_name}`} action={used ? 'Mark used up' : 'Return'} busy={busy} onSubmit={go} onClose={onClose}>
       <p className="muted">{checkout.taken_by} has {out}, taken {fmtDate(checkout.date_out)}.</p>
       <Field label="Quantity"><input className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
-      <Field label="Note (optional)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. handle cracked" /></Field>
+      <Field label="Condition">
+        <Select value={condition} onChange={(e) => setCondition(e.target.value)} aria-label="Condition">
+          <option value="" disabled>Choose…</option>
+          {conditions.map((c) => <option key={c}>{c}</option>)}
+          <option value={USED_UP}>Used up, not coming back</option>
+        </Select>
+      </Field>
+      {used && <p className="muted">The total quantity of this item goes down by the amount above.</p>}
+      <Field label="Note (optional)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={used ? 'e.g. fitted at Site A' : 'e.g. handle cracked'} /></Field>
     </FormModal>
   );
 }
@@ -121,7 +131,7 @@ export function ReturnHistory({ list, names }: { list: Checkout[]; names: Map<st
     .sort((a, b) => b.r.created_at.localeCompare(a.r.created_at)).slice(0, 20);
   if (!recent.length) return null;
   return (
-    <Panel title="Recent returns" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Taken</th><th>Returned</th><th>Note</th></>}>
+    <Panel title="Recent returns" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Taken</th><th>Returned</th><th>Condition</th><th>Note</th></>}>
       {recent.map(({ c, r }) => (
         <tr key={r.id}>
           <td data-label="Item">{nameOf(c, names)}</td>
@@ -129,6 +139,7 @@ export function ReturnHistory({ list, names }: { list: Checkout[]; names: Map<st
           <td data-label="Qty" className="r">{Number(r.qty)}</td>
           <td data-label="Taken">{fmtDate(c.date_out)}</td>
           <td data-label="Returned">{fmtDate(r.returned_on)}</td>
+          <td data-label="Condition">{r.condition || '—'}</td>
           <td data-label="Note">{r.note || '—'}</td>
         </tr>
       ))}

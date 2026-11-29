@@ -1,5 +1,7 @@
 // Sums for store check out and return. No imports, so `node --experimental-strip-types` can test it.
-export interface StoreReturn { id: string; qty: number; note: string; returned_on: string; created_at: string }
+export interface StoreReturn { id: string; qty: number; note: string; returned_on: string; created_at: string; condition: string | null }
+/** Consumed on site: it never comes back, and the item's total goes down. */
+export const USED_UP = 'Used up';
 export interface Checkout {
   id: string; item_id: string | null; item_name: string; taken_by: string; site: string;
   qty: number; returned_qty: number; date_out: string; store_returns: StoreReturn[];

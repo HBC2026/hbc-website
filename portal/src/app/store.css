@@ -99,7 +99,7 @@
 .store-log { margin-bottom: 18px; }
 * + .store-log { margin-top: 18px; }
 .store-co { display: grid; gap: 12px; }
-.store-co .input { width: 100%; min-width: 0; }
+.store-co .input, .store-co .select { width: 100%; min-width: 0; }
 .store-co p { margin: 0; }
 @media (min-width: 801px) {
   .store-sheet .store-out { padding: 3px 6px; }
@@ -107,7 +107,7 @@
 }
 @media (max-width: 800px) {
   .store-out .btn, .store-log td .btn, .modal:has(.store-co) .modal-foot .btn { min-height: 44px; }
-  .store-co .input { font-size: 16px; min-height: 44px; }
+  .store-co .input, .store-co .select { font-size: 16px; min-height: 44px; }
 }
 @media (max-width: 800px) {
   /* phone: each open checkout is two short lines, so a long list does not bury the items */

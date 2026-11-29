@@ -177,7 +177,7 @@ export default function StorePage() {
     for (const r of rows) {
       const paths: (string | null)[] = [];
       for (const p of r.photos) paths.push(p.file ? await uploadStorePhoto(sb, co, p.file) : p.path);
-      payload.push({ id: r.id ?? null, item: r.item.trim(), description: r.description.trim(), purchase_date: r.purchase_date || null, useful_life_years: r.useful_life.trim() === '' ? null : Number(r.useful_life), decommission_date: r.decommission_date || null, warranty: r.warranty.trim(), location: r.location.trim(), qty: Number(r.qty), condition: r.condition, status: r.status, attachment: paths[0] ?? null, attachment2: paths[1] ?? null });
+      payload.push({ id: r.id ?? null, item: r.item.trim(), description: r.description.trim(), purchase_date: r.purchase_date || null, useful_life_years: r.useful_life.trim() === '' ? null : Number(r.useful_life), decommission_date: r.decommission_date || null, warranty: r.warranty.trim(), location: r.location.trim(), qty: Number(r.qty), condition: r.condition, status: r.status, attachment: paths[0] ?? null, attachment2: paths[1] ?? null, qty_seen: r.id ? r.savedQty : null });
     }
     const res = await sb.rpc('store_save_all', { p_rows: payload, p_removed: removed, p_checker: checker, p_date: date, p_signature: signature });
     if (res.error) {
@@ -188,6 +188,15 @@ export default function StorePage() {
     if (unused.length) await sb.storage.from(BUCKET).remove(unused);
     toast(`Saved · checked by ${checker}`);
     setSigning(false); setDirty(false); reload(); loans.reload();
+  }
+
+  /** "Used up" lowers an item's quantity: show it without reloading the sheet, so unsaved edits stay. */
+  async function refreshQty(id: string | null) {
+    if (!id) return;
+    const { data: now } = await sb.from('store_items').select('qty').eq('id', id).maybeSingle();
+    if (!now) return;
+    setRows((rs) => rs.map((r) => (r.id !== id ? r
+      : { ...r, qty: Number(r.qty) === r.savedQty ? String(now.qty) : r.qty, savedQty: Number(now.qty) })));
   }
 
   /** A refused save may be because someone has since taken an item this screen removed: bring that row back. */
@@ -321,7 +330,8 @@ export default function StorePage() {
 
       {taking?.id && <CheckoutModal itemId={taking.id} itemName={taking.item} available={available(taking.savedQty, outs.get(taking.id) ?? 0)}
         onClose={() => setTakingKey(null)} onDone={(saved) => { loans.reload(); if (saved) setTakingKey(null); }} />}
-      {returning && <ReturnModal checkout={returning} onClose={() => setReturning(null)} onDone={(saved) => { loans.reload(); if (saved) setReturning(null); }} />}
+      {returning && <ReturnModal checkout={returning} conditions={CONDITIONS} onClose={() => setReturning(null)}
+        onDone={(saved) => { loans.reload(); if (saved) { refreshQty(returning.item_id); setReturning(null); } }} />}
       {adding && <StoreAddModal locations={locations} conditions={CONDITIONS} statuses={STATUSES} onAdded={added} onClose={() => setAdding(false)} />}
       {signing && <SignModal count={rows.length} onClose={() => setSigning(false)} onSave={save} />}
     </>

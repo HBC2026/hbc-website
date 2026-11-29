@@ -11,7 +11,6 @@ A storekeeper records who has taken what from the store, with as few steps as po
 
 ## Non-goals and anti-goals
 - No approvals, signatures, QR codes, barcodes, due dates or worker logins.
-- No handling of used-up materials: change the quantity on the sheet as today.
 - A failure would be: extra steps, or an older open sheet overwriting checkouts.
 
 ## Approaches
@@ -31,6 +30,11 @@ A storekeeper records who has taken what from the store, with as few steps as po
 - Deleting an item that is fully returned keeps its history, by item name.
 - Dates are filled in automatically with today.
 - Every check out and return goes in the audit log.
+
+## Added after first use
+- A return asks for the condition: the sheet's conditions, or **Used up, not coming back**. It is recorded on the return; the item's own condition is not changed.
+- Used up closes that quantity and lowers the item's total. Saving an older open sheet does not put it back; a quantity typed on the sheet is still saved.
+- Migration `0048`.
 
 ## Constraints
 - New migration `0047`, run by hand in Supabase before deploying. The portal live before the deploy keeps working.
