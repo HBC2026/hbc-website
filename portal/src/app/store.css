@@ -135,23 +135,45 @@
   .store-sheet td.m-title span { display: block; font-size: 12px; color: var(--muted); }
   table.table.store-sheet tbody tr.m-open td.m-title { display: none; }   /* the open card shows these as fields */
 
-  /* the details: labels above their fields */
-  table.table.store-sheet tbody td.m-extra { order: 5; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; padding: 8px 12px 0; text-align: left; }
+  /* the open card, top to bottom: name, description, then pairs, then the actions.
+     Cells by position: 3 purchase, 4 warranty, 5 life, 6 out of commission, 7 actual life, 8 location, 9 qty, 10 out, 11 condition, 12 status */
+  table.table.store-sheet tbody tr { column-gap: 12px; row-gap: 0; }
+  table.table.store-sheet tbody td.m-extra { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; margin: 0; padding: 14px 0 0; text-align: left; }
+  table.table.store-sheet td.m-extra[data-label][data-label]::before { flex: none; max-width: none; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  table.table.store-sheet tbody td.m-extra :is(.input, .select, .dd-btn) { flex: none; width: 100%; min-width: 0; height: 44px; min-height: 44px; padding-top: 0; padding-bottom: 0; font-size: 16px; text-align: left; }
+  table.table.store-sheet tbody td.m-extra > b { font-size: 16px; line-height: 22px; }
+
+  /* full width */
+  table.table.store-sheet tbody td.m-extra:is(:nth-child(1), :nth-child(2), :nth-child(7)) { grid-column: 1 / -1; padding-left: 16px; padding-right: 16px; }
+  /* left and right halves */
+  table.table.store-sheet tbody td.m-extra:is(:nth-child(9), :nth-child(12), :nth-child(3), :nth-child(5)) { grid-column: 1; padding-left: 16px; }
+  table.table.store-sheet tbody td.m-extra:is(:nth-child(11), :nth-child(8), :nth-child(4), :nth-child(6)) { grid-column: 2; padding-right: 16px; }
+
   table.table.store-sheet tbody td.m-item { order: 2; }
   table.table.store-sheet tbody td.m-desc { order: 3; }
-  table.table.store-sheet tbody td.m-out { order: 3; padding-bottom: 8px; }
-  table.table.store-sheet tbody td.m-extra.m-qty, table.table.store-sheet tbody td.m-extra.m-status { order: 4; }
-  /* cells 3-12 (not 10, Out) are the short fields, two to a row: qty + status, then the rest in pairs */
-  table.table.store-sheet tbody td.m-extra:nth-child(n+3) { grid-column: auto; }
-  table.table.store-sheet tbody td.m-extra:is(.m-qty, :nth-child(3), :nth-child(5), :nth-child(7), :nth-child(11)):nth-child(n+3) { padding-right: 5px; }
-  table.table.store-sheet tbody td.m-extra:is(.m-status, :nth-child(4), :nth-child(6), :nth-child(8)):nth-child(n+3) { padding-left: 5px; }
-  table.table.store-sheet td.m-extra[data-label][data-label]::before { flex: none; max-width: none; font-size: 9px; }
-  table.table.store-sheet tbody td.m-extra :is(.input, .select, .dd-btn) { flex: none; width: 100%; min-width: 0; height: 32px; min-height: 32px; padding-top: 0; padding-bottom: 0; font-size: 12px; text-align: left; }
-  table.table.store-sheet tbody td.m-extra > b { font-size: 12px; line-height: 32px; }
+  table.table.store-sheet tbody td.m-extra:nth-child(9) { order: 4; }    /* qty */
+  table.table.store-sheet tbody td.m-extra:nth-child(11) { order: 5; }   /* condition */
+  table.table.store-sheet tbody td.m-extra:nth-child(12) { order: 6; }   /* status */
+  table.table.store-sheet tbody td.m-extra:nth-child(8) { order: 7; }    /* location */
+  table.table.store-sheet tbody td.m-extra:nth-child(3) { order: 8; }
+  table.table.store-sheet tbody td.m-extra:nth-child(4) { order: 9; }
+  table.table.store-sheet tbody td.m-extra:nth-child(5) { order: 10; }
+  table.table.store-sheet tbody td.m-extra:nth-child(6) { order: 11; }
+  table.table.store-sheet tbody td.m-extra:nth-child(7) { order: 12; }
 
-  table.table.store-sheet tbody td.del-cell { order: 6; justify-content: flex-end; padding: 6px 12px 0; }
-  table.table.store-sheet tbody td.m-more { order: 7; display: block; padding: 0; margin-top: 0; }
-  .store-sheet .m-toggle { width: 100%; min-height: 36px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--green); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  /* check out: one wide button, with how many are out beside it; no label */
+  table.table.store-sheet tbody td.m-out { grid-column: 1 / -1; order: 2; display: block; padding: 0 16px 14px; }
+  table.table.store-sheet td.m-out[data-label][data-label]::before { content: none; }
+  table.table.store-sheet tbody tr.m-open td.m-out { order: 13; padding-top: 18px; }
+  .store-sheet td.m-out .store-out { flex-wrap: nowrap; gap: 12px; }
+  .store-sheet td.m-out .store-out span { white-space: nowrap; font-weight: 600; color: #86591a; }
+  .store-sheet td.m-out .store-out .btn { flex: 1; justify-content: center; min-height: 46px; font-size: 14px; }
+
+  table.table.store-sheet tbody td.del-cell { grid-column: 1 / -1; order: 14; display: block; padding: 0 16px 12px; text-align: center; }
+  .store-sheet td.del-cell .icon-btn { width: auto; height: 40px; display: inline-flex; gap: 8px; align-items: center; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; }
+  .store-sheet td.del-cell .icon-btn::after { content: 'Delete item'; }
+  table.table.store-sheet tbody td.m-more { order: 15; display: block; padding: 0; margin-top: 0; }
+  .store-sheet .m-toggle { width: 100%; min-height: 46px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--green); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   table.table.store-sheet tbody tr:not(.m-open) td:is(.m-extra, .del-cell) { display: none; }   /* after the layout rules, so it wins */
 
   /* the picture fills the top of the card; a second one is a swipe away */
@@ -172,8 +194,6 @@
 /* wide screens: item list with a details panel (phones keep the cards above) */
 .store-wide .panel.store-listing { overflow: clip; }   /* "hidden" on any ancestor would stop the panel sticking */
 .store-wide .main:has(.store-listing), .store-wide .content:has(.store-listing) { overflow-x: clip; }
-.store-split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.store-split.open { grid-template-columns: minmax(0, 1fr) 360px; }
 .store-list { list-style: none; margin: 0; padding: 0; min-width: 0; container-type: inline-size; }
 .store-list li { display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1fr) 140px 96px; gap: 14px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; }
 .store-list li:last-child { border-bottom: 0; }
@@ -186,7 +206,10 @@
 .store-list-name span { color: var(--muted); font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .store-list-name em { font-style: normal; font-size: 11px; font-weight: 600; color: #8d6528; }
 .store-list-place { color: var(--muted); overflow-wrap: anywhere; }
-.store-list-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.store-list-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.store-list-qty { display: inline-flex; align-items: baseline; gap: 6px; }
+.store-list-qty small { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.store-list-qty b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .store-list-act { justify-self: end; }
 @container (max-width: 640px) {
   .store-list li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 12px; }
@@ -195,7 +218,7 @@
   .store-list-pills { grid-column: 2; }
   .store-list-act { grid-column: 3; grid-row: 1 / span 2; }
 }
-.store-detail { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; display: grid; gap: 12px; align-content: start; padding: 16px; border-left: 1px solid var(--border); background: #fff; min-width: 0; }
+.store-detail { position: sticky; top: 82px; max-height: calc(100vh - 98px); overflow-y: auto; display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: #fff; min-width: 0; box-shadow: var(--lift); }
 .store-detail-head { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
 .store-detail-head h3 { margin: 0; overflow-wrap: anywhere; }
 .store-detail-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
@@ -209,5 +232,46 @@
 .store-detail-grid .input, .store-detail-grid .select { width: 100%; min-width: 0; }
 .store-detail-value { font-size: 13px; padding: 6px 0; }
 .store-detail-delete { color: var(--red); }
-@media (max-width: 1000px) { .store-split.open { grid-template-columns: minmax(0, 1fr) 300px; } }
-.store-list li.sel .badge.green { background: #fff; }
+/* condition tabs: one line that scrolls sideways on a phone; faded while a search looks through all of them */
+.store-tabs { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--border); min-width: 0; }
+.store-tabs .tabs { margin: 0; border: 0; overflow-x: auto; min-width: 0; }
+.store-tabs .tab { white-space: nowrap; }
+.store-tabs.searching .tabs { opacity: .45; }
+.store-tabs > .muted { font-size: 12px; }
+@media (max-width: 800px) { .store-tabs { flex-direction: column; align-items: stretch; gap: 0; padding: 0 8px; } .store-tabs > .muted { padding: 6px; } }
+
+/* history panels: closed until asked for */
+.store-fold > summary { cursor: pointer; list-style: none; justify-content: space-between; }
+.store-fold > summary::-webkit-details-marker { display: none; }
+.store-fold > summary::after { content: '▸'; color: var(--muted); font-size: 14px; }
+.store-fold[open] > summary::after { content: '▾'; }
+.store-fold:not([open]) > summary { border-bottom: 0; }
+.store-fold > summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+
+/* search with a clear button inside the box */
+.store-search { position: relative; display: flex; min-width: 0; }
+.store-search .input { padding-right: 40px !important; }
+.store-search button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.store-search button:hover { color: var(--text); background: var(--surface-soft); }
+.store-search button:focus-visible { outline: 2px solid var(--green); }
+@media (max-width: 800px) { .store-search { flex: 1; } }
+
+/* two columns: lists on the left, the details pane always on the right */
+.store-columns { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.store-main { min-width: 0; }
+.store-detail-empty { min-height: 320px; place-content: center; text-align: center; color: var(--muted); font-size: 13px; }
+.store-holders { list-style: none; margin: 0; padding: 4px 14px; background: var(--gold-soft); border-radius: 12px; }
+.store-holders li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; }
+.store-holders li + li { border-top: 1px solid rgba(134, 89, 26, .18); }
+.store-holders div { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.store-holders span { font-size: 12px; color: #86591a; }
+.store-detail > .store-detail-checkout { justify-self: stretch; justify-content: center; }
+.store-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+.store-main table.table tbody tr.click:hover td { background: var(--surface-soft); }
+.store-main table.table tbody tr.sel td { background: var(--green-soft); }
+/* too narrow for a permanent second column: the pane slides over from the right once an item is chosen */
+@media (max-width: 1100px) {
+  .store-columns { grid-template-columns: minmax(0, 1fr); }
+  .store-columns > .store-detail { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); max-height: none; border-radius: 0; z-index: 30; box-shadow: -18px 0 40px rgba(18, 24, 40, .18); }
+  .store-columns > .store-detail-empty { display: none; }
+}

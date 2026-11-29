@@ -24,3 +24,14 @@ assert.equal(firstProblem([row('a', { useful_life: 'x' })], none).message, '“C
 assert.equal(firstProblem([row('a', { purchase_date: '2026-02-01', decommission_date: '2026-01-01' })], none).message, '“Conduit 3/4”: out-of-commission date is before the purchase date');
 assert.equal(firstProblem([row('a')], new Map([['a', 2]])).message, '“Conduit 3/4”: quantity cannot be less than the 2 still out');
 console.log('All passed');
+
+// condition tabs: a tab narrows the list, but a search looks everywhere
+const { inTab } = await import('../src/lib/storeSheet.ts');
+const mixed = [row('g'), row('n', { condition: 'New', item: 'Drill' }), row('s', { condition: 'Scrap' })];
+const keys = (q, tab) => inTab(mixed, q, tab).map((r) => r.key).join('');
+assert.equal(keys('', 'All'), 'gns');
+assert.equal(keys('', 'New'), 'n');
+assert.equal(keys('', 'Broken'), '');
+assert.equal(keys('conduit', 'New'), 'gs');
+assert.equal(keys('   ', 'Scrap'), 's');
+console.log('Tabs passed');

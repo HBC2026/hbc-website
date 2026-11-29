@@ -91,6 +91,26 @@ export function ReturnModal({ checkout, conditions, onDone, onClose }: { checkou
   );
 }
 
+/** Rows of a history table open the item in the details pane, when the page has one. */
+interface Picking { selectedId?: string | null; onSelect?: (itemId: string) => void }
+function pickRow(c: Checkout, { selectedId, onSelect }: Picking) {
+  if (!onSelect || !c.item_id) return {};
+  const id = c.item_id;
+  return { className: `click${id === selectedId ? ' sel' : ''}`, onClick: () => onSelect(id) };
+}
+const itemCell = (c: Checkout, names: Map<string, string>, { onSelect }: Picking) =>
+  onSelect && c.item_id ? <button type="button" className="store-link">{nameOf(c, names)}</button> : nameOf(c, names);
+
+/** A history panel that starts closed; the browser's own <details> handles the keyboard and screen readers. */
+export function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="panel flush store-log store-fold">
+      <summary className="panel-head"><h3 style={{ margin: 0 }}>{title}</h3></summary>
+      <div className="table-wrap">{children}</div>
+    </details>
+  );
+}
+
 /** `names` is item id -> name on the sheet; a deleted item falls back to the name kept on the checkout. */
 const nameOf = (c: Checkout, names: Map<string, string>) => (c.item_id && names.get(c.item_id)) || c.item_name;
 
@@ -105,44 +125,46 @@ function Panel({ title, heads, children, className = '' }: { title: string; head
   );
 }
 
-export function OutNow({ list, names, canWrite, onReturn }: {
+export function OutNow({ list, names, canWrite, onReturn, ...pick }: {
   list: Checkout[]; names: Map<string, string>; canWrite: boolean; onReturn: (c: Checkout) => void;
-}) {
+} & Picking) {
   const open = list.filter((c) => stillOut(c) > 0);
   if (!open.length) return null;
   return (
     <Panel title={`Out now (${open.length})`} className="store-open" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Site</th><th>Since</th><th /></>}>
       {open.map((c) => (
-        <tr key={c.id}>
-          <td data-label="Item">{nameOf(c, names)}</td>
+        <tr key={c.id} {...pickRow(c, pick)}>
+          <td data-label="Item">{itemCell(c, names, pick)}</td>
           <td data-label="Taken by">{c.taken_by}</td>
           <td data-label="Qty" className="r">{stillOut(c)}</td>
           <td data-label="Site">{c.site || '—'}</td>
           <td data-label="Since">{fmtDate(c.date_out)}</td>
-          <td data-label="" className="r">{canWrite && <button className="btn sm" onClick={() => onReturn(c)}>Return</button>}</td>
+          <td data-label="" className="r">{canWrite && <button className="btn sm" onClick={(e) => { e.stopPropagation(); onReturn(c); }}>Return</button>}</td>
         </tr>
       ))}
     </Panel>
   );
 }
 
-export function ReturnHistory({ list, names }: { list: Checkout[]; names: Map<string, string> }) {
+export function ReturnHistory({ list, names, ...pick }: { list: Checkout[]; names: Map<string, string> } & Picking) {
   const recent = list.flatMap((c) => c.store_returns.map((r) => ({ c, r })))
     .sort((a, b) => b.r.created_at.localeCompare(a.r.created_at)).slice(0, 20);
   if (!recent.length) return null;
   return (
-    <Panel title="Recent returns" heads={<><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Taken</th><th>Returned</th><th>Condition</th><th>Note</th></>}>
+    <Fold title="Recent returns">
+      <table className="table"><thead><tr><th>Item</th><th>Taken by</th><th className="r">Qty</th><th>Taken</th><th>Returned</th><th>Returned condition</th><th>Note</th></tr></thead><tbody>
       {recent.map(({ c, r }) => (
-        <tr key={r.id}>
-          <td data-label="Item">{nameOf(c, names)}</td>
+        <tr key={r.id} {...pickRow(c, pick)}>
+          <td data-label="Item">{itemCell(c, names, pick)}</td>
           <td data-label="Taken by">{c.taken_by}</td>
           <td data-label="Qty" className="r">{Number(r.qty)}</td>
           <td data-label="Taken">{fmtDate(c.date_out)}</td>
           <td data-label="Returned">{fmtDate(r.returned_on)}</td>
-          <td data-label="Condition">{r.condition || '—'}</td>
+          <td data-label="Returned condition">{r.condition || '—'}</td>
           <td data-label="Note">{r.note || '—'}</td>
         </tr>
       ))}
-    </Panel>
+      </tbody></table>
+    </Fold>
   );
 }

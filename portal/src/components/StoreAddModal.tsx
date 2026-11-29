@@ -29,7 +29,10 @@ export function StoreAddModal({ locations, conditions, statuses, onAdded, onClos
   // the previews' object URLs are released when a photo is dropped and when the form closes
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
-  const removePhoto = (n: number) => { URL.revokeObjectURL(photos[n].url); setPhotos(photos.filter((_, k) => k !== n)); };
+  const removePhoto = async (n: number) => {
+    if (!(await confirmDialog({ title: 'Remove photo?', message: 'You can take or choose another one.', confirmLabel: 'Remove', danger: true }))) return;
+    URL.revokeObjectURL(photos[n].url); setPhotos(photos.filter((_, k) => k !== n));
+  };
   const clearPhotos = () => { photos.forEach((p) => URL.revokeObjectURL(p.url)); setPhotos([]); };
 
   function pick(input: HTMLInputElement) {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DM_Sans, Manrope } from 'next/font/google';
+import { BackToTop } from '@/components/BackToTop';
 import { Providers } from '@/components/Providers';
 import './globals.css';
 import './jsa.css';
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${manrope.variable} ${dmSans.variable}`}>
       <body>
         <Providers>{children}</Providers>
+        <BackToTop />
       </body>
     </html>
   );

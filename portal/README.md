@@ -78,7 +78,7 @@ Run `supabase/migrations/0044_store_no_company.sql` once in the SQL Editor when 
 
 Then run `supabase/migrations/0048_store_return_condition.sql` (after 0047, **before** using this version). A return asks for the condition it came back in. "Used up, not coming back" is for what is consumed on site: it leaves the Out now list and the item's total quantity goes down.
 
-On screens wider than 800px the Store shows a list; choosing an item opens its details in a panel, and **Edit as sheet** switches to the table for bulk entry. Edits in either are saved together by the signed **Save checked sheet**. Phones show photo cards. Tests: `node --experimental-strip-types tests/store-sheet.test.mjs`.
+Items are grouped by condition in tabs (All, New, Good, Fair, Needs repair, Broken, Scrap); a search looks through every condition. On screens wider than 800px the Store shows a list; a details pane on the right shows the item chosen from the inventory, Out now or Recent returns, with who has it and Return, and **Edit as sheet** switches to the table for bulk entry. Edits in either are saved together by the signed **Save checked sheet**. Phones show photo cards. Tests: `node --experimental-strip-types tests/store-sheet.test.mjs`.
 
 ## Work permit, Iqama and Tamin
 

@@ -54,3 +54,7 @@ export function firstProblem(rows: Row[], outs: Map<string, number>): { key: str
     ?? first((r) => r.qty.trim() === '' || !(Number(r.qty) >= 0), (r) => named(r, 'quantity must be a number, 0 or more'))
     ?? first((r) => !!r.id && Number(r.qty) < (outs.get(r.id) ?? 0), (r) => named(r, `quantity cannot be less than the ${outs.get(r.id!)} still out`));
 }
+
+/** The rows a condition tab shows. A search looks through every condition, whichever tab is open. */
+export const inTab = (rows: Row[], query: string, tab: string): Row[] =>
+  query.trim() ? rows.filter((r) => matches(r, query)) : rows.filter((r) => tab === 'All' || r.condition === tab);

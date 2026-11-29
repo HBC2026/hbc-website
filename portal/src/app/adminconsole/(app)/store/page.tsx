@@ -1,18 +1,19 @@
 'use client';
 import '@/app/store.css';
+import '@/app/store-theme.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/Providers';
 import { SignaturePad } from '@/components/SignaturePad';
 import { StoreAddModal, type AddedStoreItem } from '@/components/StoreAddModal';
 import { StoreDetail } from '@/components/StoreDetail';
 import { StoreList } from '@/components/StoreList';
-import { CheckoutModal, OutNow, ReturnHistory, ReturnModal } from '@/components/StoreCheckout';
-import { DatePicker, ErrorBox, Field, Loading, Modal, PageHead, Select, SuggestInput } from '@/components/ui';
+import { CheckoutModal, Fold, OutNow, ReturnHistory, ReturnModal } from '@/components/StoreCheckout';
+import { DatePicker, ErrorBox, Field, Loading, Modal, PageHead, Select, SuggestInput, Tabs } from '@/components/ui';
 import { fmtDate, today } from '@/lib/format';
 import { useQuery } from '@/lib/hooks';
 import { can } from '@/lib/roles';
-import { available, outByItem, type Checkout } from '@/lib/storeCheckout';
-import { actualLife, CONDITIONS, firstProblem, isChanged, matches, STATUSES, type Photo, type Row } from '@/lib/storeSheet';
+import { available, outByItem, stillOut, type Checkout } from '@/lib/storeCheckout';
+import { actualLife, CONDITIONS, firstProblem, inTab, isChanged, STATUSES, type Photo, type Row } from '@/lib/storeSheet';
 import { MAX_PHOTOS, STORE_BUCKET as BUCKET, uploadStorePhoto } from '@/lib/storePhoto';
 import { fetchAll, getCompanyId, supabase, unwrap } from '@/lib/supabase';
 
@@ -82,6 +83,9 @@ export default function StorePage() {
   const [adding, setAdding] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);   // saved rows deleted on screen; only these are deleted on Save
   const [q, setQ] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState('All');
+  const [found, setFound] = useState<{ key: string } | null>(null);   // a new object each tap, so tapping again flashes again
   const [expanded, setExpanded] = useState<string[]>([]);   // phone cards showing all their details
   const tableRef = useRef<HTMLTableElement>(null);
   const [widths, setWidths] = useState<number[]>(DEFAULT_WIDTHS);
@@ -110,6 +114,16 @@ export default function StorePage() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   }
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  useEffect(() => {
+    if (!found) return;
+    const el = tableRef.current?.querySelector(`tr[data-key="${CSS.escape(found.key)}"]`);
+    if (!el) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    el.classList.add('store-flash');
+    const done = setTimeout(() => el.classList.remove('store-flash'), 2600);
+    return () => { clearTimeout(done); el.classList.remove('store-flash'); };
+  }, [found]);
 
   // this page uses the whole width of the screen (the shared layout normally adds side margins)
   useEffect(() => { document.body.classList.add('store-wide'); return () => document.body.classList.remove('store-wide'); }, []);
@@ -132,8 +146,9 @@ export default function StorePage() {
     if (files.length > room) toast(`An item can have ${MAX_PHOTOS} photos`, true);
     edit(r.key, { photos: [...r.photos, ...files.slice(0, room).map((file) => ({ path: null, file, preview: URL.createObjectURL(file) }))] });
   }
-  function removeImage(r: Row, n: number) {
+  async function removeImage(r: Row, n: number) {
     const old = r.photos[n];
+    if (!(await confirmDialog({ title: 'Remove photo?', message: `The photo is removed from “${r.item || 'this item'}” when you Save.`, confirmLabel: 'Remove', danger: true }))) return;
     if (old.file && old.preview) URL.revokeObjectURL(old.preview);
     edit(r.key, { photos: r.photos.filter((_, k) => k !== n) });
   }
@@ -202,10 +217,21 @@ export default function StorePage() {
     setRemoved((ids) => ids.filter((id) => !back.includes(id)));
   }
 
-  const shown = rows.filter((r) => matches(r, q));
+  const shown = inTab(rows, q, tab);
+  const searching = !!q.trim();
   const selected = rows.find((r) => r.key === selectedKey);
+  /** Phones (and the table) have no details pane: jump to the item in the list below instead. */
+  const findItem = (id: string) => {
+    if (!rows.some((r) => r.key === id)) return toast('That item is not on this screen yet. Refresh the page.', true);
+    setQ(''); setTab('All'); setFound({ key: id });
+  };
+  /** From Out now or Recent returns, which know the item's id. */
+  const showItem = (id: string) => {
+    if (rows.some((r) => r.key === id)) setSelectedKey(id);
+    else toast('That item is not on this screen yet. Refresh the page.', true);
+  };
   const changed = new Set(rows.filter((r) => isChanged(r, baseline.current.get(r.key))).map((r) => r.key));
-  const empty = rows.length ? 'No rows match.' : canWrite ? 'The store is empty. Use “Add item” to start.' : 'The store is empty.';
+  const empty = rows.length ? (searching ? 'No rows match.' : `No items in “${tab}”.`) : canWrite ? 'The store is empty. Use “Add item” to start.' : 'The store is empty.';
 
   const names = new Map(rows.flatMap((r) => (r.id ? [[r.id, r.item] as const] : [])));
   const taking = rows.find((r) => r.key === takingKey);
@@ -218,11 +244,39 @@ export default function StorePage() {
       </PageHead>
       {error && <ErrorBox error={error} />}
       {loans.error && <ErrorBox error={`Check out is unavailable: ${loans.error}`} />}
-      <OutNow list={checkouts} names={names} canWrite={canWrite} onReturn={setReturning} />
+      {/* wide list view: everything on the left, one details pane on the right that every list feeds */}
+      <div className={asList ? 'store-columns' : undefined}>
+      <div className="store-main">
+      <OutNow list={checkouts} names={names} canWrite={canWrite} onReturn={setReturning} selectedId={asList ? selectedKey : null} onSelect={asList ? showItem : findItem} />
+
+      {/* above the inventory, closed: reachable without scrolling past every item */}
+      <ReturnHistory list={checkouts} names={names} selectedId={asList ? selectedKey : null} onSelect={asList ? showItem : findItem} />
+
+      {data && data.checks.length > 0 && (
+        <Fold title="Recent checks">
+            <table className="table">
+              <thead><tr><th>Date</th><th>Checked by</th><th className="r">Items</th><th>Signature</th><th>Saved</th></tr></thead>
+              <tbody>
+                {data.checks.map((c) => (
+                  <tr key={c.id}>
+                    <td>{fmtDate(c.check_date)}</td><td>{c.checker_name}</td><td className="r">{c.row_count}</td>
+                    <td><img className="store-sig-img" src={c.signature} alt={`Signature of ${c.checker_name}`} /></td>
+                    <td className="muted">{fmtDate(c.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+        </Fold>
+      )}
 
       <div className={`panel flush${asList ? ' store-listing' : ''}`}>
         <div className="panel-head">
-          <div className="toolbar"><input className="input" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="toolbar">
+            <div className="store-search">
+              <input ref={search} className="input" placeholder="Search…" aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
+              {q && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => { setQ(''); search.current?.focus(); }}>×</button>}
+            </div>
+          </div>
           <div className="store-bar">
             {dirty && <span className="store-dirty">Unsaved changes</span>}
             {wide && canWrite && <button className="btn sm" onClick={() => setView(asList ? 'sheet' : 'list')}>{asList ? 'Edit as sheet' : 'Back to list'}</button>}
@@ -230,18 +284,16 @@ export default function StorePage() {
             <span className="muted">{rows.length} items</span>
           </div>
         </div>
+        <div className={`store-tabs${searching ? ' searching' : ''}`}>
+          <Tabs tabs={['All', ...CONDITIONS].map((c) => [c, `${c} (${c === 'All' ? rows.length : rows.filter((r) => r.condition === c).length})`])}
+            value={tab} onChange={(c) => { setTab(c); setQ(''); }} />
+          {searching && <span className="muted">Searching all conditions · {shown.length} found</span>}
+        </div>
         {loading && !data ? <Loading /> : asList ? (
-          <div className={`store-split${selected ? ' open' : ''}`}>
-            {shown.length === 0 ? <div className="empty">{empty}</div> : (
-              <StoreList rows={shown} selectedKey={selectedKey} changed={changed} outs={outs} loansReady={!loans.error && !!loans.data} canWrite={canWrite}
-                onSelect={setSelectedKey} onCheckout={setTakingKey} />
-            )}
-            {selected && (
-              <StoreDetail key={selected.key} row={selected} canWrite={canWrite} locations={locations} out={(selected.id && outs.get(selected.id)) || 0}
-                onEdit={(patch) => edit(selected.key, patch)} onPickImages={(files) => pickImages(selected, files)}
-                onRemoveImage={(n) => removeImage(selected, n)} onDelete={() => removeRow(selected)} onClose={() => setSelectedKey(null)} />
-            )}
-          </div>
+          shown.length === 0 ? <div className="empty">{empty}</div> : (
+            <StoreList rows={shown} selectedKey={selectedKey} changed={changed} outs={outs} loansReady={!loans.error && !!loans.data} canWrite={canWrite} showCondition={searching || tab === 'All'}
+              onSelect={setSelectedKey} onCheckout={setTakingKey} />
+          )
         ) : (
           <div className="table-wrap">
             <table className="table store-sheet" ref={tableRef}>
@@ -257,7 +309,7 @@ export default function StorePage() {
               <tbody>
                 {shown.length === 0 && <tr><td colSpan={14} className="empty">{empty}</td></tr>}
                 {shown.map((r) => (
-                  <tr key={r.key} className={expanded.includes(r.key) ? 'm-open' : undefined}>
+                  <tr key={r.key} data-key={r.key} className={expanded.includes(r.key) ? 'm-open' : undefined}>
                     <td className="m-item m-extra" data-label="Item name"><input className="input" value={r.item} disabled={!canWrite} onChange={(e) => edit(r.key, { item: e.target.value })} placeholder="Item" /></td>
                     <td className="m-desc m-extra" data-label="Description"><input className="input" value={r.description} title={r.description} maxLength={200} disabled={!canWrite} onChange={(e) => edit(r.key, { description: e.target.value })} placeholder="Short description" /></td>
                     <td className="m-extra" data-label="Date of purchase">{canWrite ? <DatePicker value={r.purchase_date} onChange={(v) => edit(r.key, { purchase_date: v })} /> : fmtDate(r.purchase_date)}</td>
@@ -313,27 +365,17 @@ export default function StorePage() {
         )}
       </div>
 
-      {data && data.checks.length > 0 && (
-        <div className="panel flush" style={{ marginTop: 18 }}>
-          <div className="panel-head"><h3 style={{ margin: 0 }}>Recent checks</h3></div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Date</th><th>Checked by</th><th className="r">Items</th><th>Signature</th><th>Saved</th></tr></thead>
-              <tbody>
-                {data.checks.map((c) => (
-                  <tr key={c.id}>
-                    <td>{fmtDate(c.check_date)}</td><td>{c.checker_name}</td><td className="r">{c.row_count}</td>
-                    <td><img className="store-sig-img" src={c.signature} alt={`Signature of ${c.checker_name}`} /></td>
-                    <td className="muted">{fmtDate(c.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      <ReturnHistory list={checkouts} names={names} />
+      </div>
+      {asList && (selected ? (
+        <StoreDetail key={selected.key} row={selected} canWrite={canWrite} locations={locations} out={(selected.id && outs.get(selected.id)) || 0}
+          holders={checkouts.filter((c) => c.item_id === selected.id && stillOut(c) > 0)} onReturn={setReturning} onCheckout={() => setTakingKey(selected.key)}
+          canCheckout={canWrite && !!selected.id && !loans.error && !!loans.data && available(selected.savedQty, outs.get(selected.id) ?? 0) > 0}
+          onEdit={(patch) => edit(selected.key, patch)} onPickImages={(files) => pickImages(selected, files)}
+          onRemoveImage={(n) => removeImage(selected, n)} onDelete={() => removeRow(selected)} onClose={() => setSelectedKey(null)} />
+      ) : (
+        <aside className="store-detail store-detail-empty"><p>Select an item to see its details.</p></aside>
+      ))}
+      </div>
 
       {taking?.id && <CheckoutModal itemId={taking.id} itemName={taking.item} available={available(taking.savedQty, outs.get(taking.id) ?? 0)}
         onClose={() => setTakingKey(null)} onDone={(saved) => { loans.reload(); if (saved) setTakingKey(null); }} />}

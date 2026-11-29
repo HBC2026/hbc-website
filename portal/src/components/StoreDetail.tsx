@@ -2,12 +2,14 @@
 import { useRef } from 'react';
 import { DatePicker, Field, Select, SuggestInput } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
+import { stillOut, type Checkout } from '@/lib/storeCheckout';
 import { actualLife, CONDITIONS, STATUSES, type Row } from '@/lib/storeSheet';
 import { MAX_PHOTOS } from '@/lib/storePhoto';
 
 /** Everything about one item. Changes stay unsaved until the signed Save, like the table's. */
-export function StoreDetail({ row, canWrite, locations, out, onEdit, onPickImages, onRemoveImage, onDelete, onClose }: {
+export function StoreDetail({ row, canWrite, locations, out, holders, canCheckout, onReturn, onCheckout, onEdit, onPickImages, onRemoveImage, onDelete, onClose }: {
   row: Row; canWrite: boolean; locations: string[]; out: number;
+  holders: Checkout[]; canCheckout: boolean; onReturn: (c: Checkout) => void; onCheckout: () => void;
   onEdit: (patch: Partial<Row>) => void; onPickImages: (files: FileList | null) => void; onRemoveImage: (n: number) => void;
   onDelete: () => void; onClose: () => void;
 }) {
@@ -23,6 +25,18 @@ export function StoreDetail({ row, canWrite, locations, out, onEdit, onPickImage
         <h3>{row.item || 'Unnamed item'}</h3>
         <button type="button" className="modal-x" onClick={onClose} aria-label="Close details">×</button>
       </div>
+
+      {holders.length > 0 && (
+        <ul className="store-holders" aria-label="Who has it">
+          {holders.map((c) => (
+            <li key={c.id}>
+              <div><b>{c.taken_by}</b><span>{stillOut(c)} out · since {fmtDate(c.date_out)}{c.site && ` · ${c.site}`}</span></div>
+              {canWrite && <button type="button" className="btn sm" onClick={() => onReturn(c)}>Return</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canCheckout && <button type="button" className="btn primary store-detail-checkout" onClick={onCheckout}>Check out</button>}
 
       <div className="store-detail-photos">
         {row.photos.length === 0 && <span className="store-list-nophoto">No photo</span>}
