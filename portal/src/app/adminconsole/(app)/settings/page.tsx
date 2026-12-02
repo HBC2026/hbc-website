@@ -56,7 +56,7 @@ export default function SettingsPage() {
             <Field label="Hours per day for the OT hourly rate (daily rate ÷ this)"><input className="input num" type="number" min="1" disabled={!canWrite} value={s.ot_day_hours} onChange={(e) => num('ot_day_hours', e.target.value)} /></Field>
             <Field label="Days per month (for absence deductions)"><input className="input num" type="number" min="1" disabled={!canWrite} value={s.days_divisor} onChange={(e) => num('days_divisor', e.target.value)} /></Field>
           </div>
-          <div className="muted" style={{ marginTop: 12, fontSize: 11 }}>Overtime is entered as hours in daily attendance and priced at (basic + allowances) ÷ calendar days in the month ÷ hours per day × multiplier. Unpaid days (Absent, Unpaid Leave) deduct basic ÷ days per month each. Changes apply the next time payroll is calculated; approved months are never altered.</div>
+          <div className="muted" style={{ marginTop: 12, fontSize: 11 }}>Overtime is entered as an amount in daily attendance. The OT hourly rate, (basic + allowances) ÷ calendar days in the month ÷ hours per day × multiplier, is shown for reference. Unpaid days (Absent, Unpaid Leave) deduct basic ÷ days per month each. Changes apply the next time payroll is calculated; approved months are never altered.</div>
         </div>
 
         <div className="panel">
