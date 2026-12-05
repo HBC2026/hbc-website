@@ -46,5 +46,8 @@ ok(!(await one(`select pc_is_staff(false) as v`)).v, 'store role cannot read pet
 ok(!(await one(`select has_role('administrator','payroll','attendance','quotations','viewer') as v`)).v, 'store role holds no other role');
 ok((await one(`select store_add_item('{"item":"Drill"}'::jsonb) as v`)).v, 'store role can add an item');
 
+await db.exec(readFileSync(join(dir, '0051_store_office_status.sql'), 'utf8'));
+ok((await one(`select store_add_item('{"item":"Printer","status":"Office"}'::jsonb) as v`)).v, 'an item can be saved with status Office');
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -1039,3 +1039,7 @@ table.rep td { padding: 6px 10px; }
 .panel.alerts .badge.red { background: var(--red); color: #fff; }
 .panel.alerts .badge.gold { background: #f2c261; color: #4a3108; }
 @media print { .panel.alerts, .panel.alerts *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* store-only account: no sidebar, so no space is kept for it */
+.main.solo { margin-left: 0; }
+.main.solo .topbar { display: flex; }   /* phones hide the top bar, but here it holds Sign out */

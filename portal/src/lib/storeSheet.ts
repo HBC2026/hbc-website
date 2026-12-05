@@ -1,6 +1,6 @@
 // The store sheet's rows and rules, shared by the list, the panel and the table. No imports, so Node can test it.
 export const CONDITIONS = ['New', 'Good', 'Fair', 'Needs repair', 'Broken', 'Scrap'];
-export const STATUSES = ['In store', 'Checked out', 'Under repair', 'Missing', 'Disposed'];
+export const STATUSES = ['In store', 'Office', 'Checked out', 'Under repair', 'Missing', 'Disposed'];
 
 export interface Photo {
   path: string | null;         // saved storage path
