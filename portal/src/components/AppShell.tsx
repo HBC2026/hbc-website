@@ -57,7 +57,7 @@ const NAV: NavGroup[] = [
     ],
   },
   { label: 'System', icon: '⚙', items: [
-    { href: '/adminconsole/audit', label: 'Audit Log', icon: '◈' },
+    { href: '/adminconsole/audit', label: 'Audit Log', icon: '◈', roles: ['administrator', 'payroll', 'attendance', 'quotations', 'viewer'] },
     { href: '/adminconsole/settings', label: 'Settings', icon: '⚙', roles: ['administrator'] },
   ] },
 ];
@@ -133,6 +133,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => { if (!loading && isConfigured && !userId) router.replace('/adminconsole/login'); }, [loading, userId, router]);
 
+  // a store-only account has nothing on the other pages: send it to the store
+  const storeOnly = roles.length > 0 && roles.every((r) => r === 'store');
+  const misplaced = storeOnly && !['/adminconsole/store', '/adminconsole/profile'].some((p) => pathname === p || pathname.startsWith(p + '/'));
+  useEffect(() => { if (!loading && userId && misplaced) router.replace('/adminconsole/store'); }, [loading, userId, misplaced, router]);
+
   if (!isConfigured) {
     return (
       <div className="login-wrap"><div className="login-card">
@@ -182,9 +187,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className={`sidebar no-print${navOpen ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
         <button className="nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}>×</button>
         <div className="brand">
-          <Link href="/adminconsole" title="All Companies" className={`nav-item nav-top${current === '/adminconsole' ? ' active' : ''}`}>
-            <span className="nav-icon">◈</span>All Companies
-          </Link>
+          {!storeOnly && (
+            <Link href="/adminconsole" title="All Companies" className={`nav-item nav-top${current === '/adminconsole' ? ' active' : ''}`}>
+              <span className="nav-icon">◈</span>All Companies
+            </Link>
+          )}
           {PETTY_SIDE.includes(profile.role) && (
             <Link href="/adminconsole/pettycash" title="Petty Cash (shared by all companies)" className={`nav-item nav-top${current === '/adminconsole/pettycash' ? ' active' : ''}`}>
               <span className="nav-icon">◉</span>Petty Cash
@@ -272,7 +279,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="date">{fmtLongDate(new Date())}</div>
         </header>
-        <div className={`content${pathname.startsWith('/adminconsole/mail') ? ' flush' : ''}`}>{children}</div>
+        <div className={`content${pathname.startsWith('/adminconsole/mail') ? ' flush' : ''}`}>{misplaced ? null : children}</div>
       </main>
     </>
   );

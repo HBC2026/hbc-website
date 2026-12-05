@@ -1,4 +1,4 @@
-export type Role = 'administrator' | 'payroll' | 'attendance' | 'quotations' | 'viewer';
+export type Role = 'administrator' | 'payroll' | 'attendance' | 'quotations' | 'viewer' | 'store';
 
 export type AttendanceStatus =
   | 'present' | 'absent' | 'annual_leave' | 'sick_leave' | 'unpaid_leave' | 'holiday' | 'weekly_off';
