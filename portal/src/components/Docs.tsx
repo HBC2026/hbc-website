@@ -214,17 +214,17 @@ export function SalarySlipDoc({ slip, co, att = [] }: { slip: SlipFull; co: Sett
       <div className="tc-grid" style={{ gridTemplateColumns: `repeat(${cols2}, 1fr)` }}>
         {chunks2.map((chunk, i) => (
           <table key={i} className="tc">
-            <thead><tr><th>Date</th><th>Status</th><th className="r">OT hrs</th><th>OT</th></tr></thead>
+            <thead><tr><th>Date</th><th>Status</th><th className="r">OT Amount</th><th>OT</th></tr></thead>
             <tbody>
               {chunk.map((d) => {
                 const r = byDate.get(d); const dow = new Date(`${d}T00:00:00`).getDay();
-                const otH = Number(r?.ot_hours ?? 0);
-                const hasOt = otH > 0 || Number(r?.ot_amount ?? 0) > 0;
+                const otA = Number(r?.ot_amount ?? 0);
+                const hasOt = otA > 0;
                 return (
                   <tr key={d} className={dow === 5 ? 'fri' : ''}>
                     <td>{d.slice(8)} {DOW[dow]}</td>
                     <td>{r ? <span className={`att-code ${r.status}`}>{ATT_LABEL[r.status]}</span> : '—'}</td>
-                    <td className="r">{otH > 0 ? fmtNum(otH, 1) : ''}</td>
+                    <td className="r">{hasOt ? fmtNum(otA) : ''}</td>
                     <td>{hasOt ? (r!.ot_paid ? 'Paid' : 'Unpaid') : ''}</td>
                   </tr>
                 );
