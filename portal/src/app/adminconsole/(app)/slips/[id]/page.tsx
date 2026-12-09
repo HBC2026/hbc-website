@@ -8,6 +8,7 @@ import { ErrorBox, Loading, PageHead, SlipBadge } from '@/components/ui';
 import { useQuery } from '@/lib/hooks';
 import { fmtDateTime, ymKey, periodLabel } from '@/lib/format';
 import { can } from '@/lib/roles';
+import { printAs } from '@/lib/print';
 import { supabase, unwrap } from '@/lib/supabase';
 import type { AttendanceRow } from '@/lib/types';
 
@@ -32,7 +33,7 @@ export default function SlipPage() {
       const { error } = await sb.rpc('mark_slip_printed', { p_slip: id });
       if (error) toast(error.message, true);
     }
-    window.print();
+    printAs(`Salary Slip - ${s!.employees.name} - ${periodLabel(p)}`);
     reload();
   }
 

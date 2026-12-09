@@ -7,6 +7,7 @@ import { ErrorBox, Loading, PageHead } from '@/components/ui';
 import { useQuery } from '@/lib/hooks';
 import { parseYm, periodLabel } from '@/lib/format';
 import { can } from '@/lib/roles';
+import { printAs } from '@/lib/print';
 import { fetchAll, supabase, unwrap } from '@/lib/supabase';
 import type { AttendanceRow } from '@/lib/types';
 
@@ -38,7 +39,7 @@ export default function PrintAllSlips() {
         if (error) { toast(error.message, true); break; }
       }
     }
-    window.print();
+    printAs(`Salary Slips${data?.[0] ? ` - ${periodLabel(data[0].slip.payroll_periods)}` : ''}`);
     reload();
   }
 
