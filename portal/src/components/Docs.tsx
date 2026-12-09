@@ -118,6 +118,9 @@ export function SalarySlipDoc({ slip, co, att = [] }: { slip: SlipFull; co: Sett
   const cols = Math.min(4, Math.max(2, Math.ceil(days.length / 17)));
   const per = Math.ceil(days.length / cols);
   const chunks = Array.from({ length: cols }, (_, i) => days.slice(i * per, (i + 1) * per));
+  const cols2 = days.length > 24 ? 3 : 2;
+  const per2 = Math.ceil(days.length / cols2);
+  const chunks2 = Array.from({ length: cols2 }, (_, i) => days.slice(i * per2, (i + 1) * per2));
   const notes = days.filter((d) => byDate.get(d)?.remarks?.trim());
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -205,6 +208,30 @@ export function SalarySlipDoc({ slip, co, att = [] }: { slip: SlipFull; co: Sett
       </div>
       <div className="doc-meta" style={{ gridTemplateColumns: '1fr' }}>
         <div className="doc-box"><div className="l">Employee</div><b style={{ fontSize: 12 }}>{emp.name}</b><br />Employee ID: {emp.emp_code}</div>
+      </div>
+
+      <div className="tc-title">Timecard</div>
+      <div className="tc-grid" style={{ gridTemplateColumns: `repeat(${cols2}, 1fr)` }}>
+        {chunks2.map((chunk, i) => (
+          <table key={i} className="tc">
+            <thead><tr><th>Date</th><th>Status</th><th className="r">OT hrs</th><th>OT</th></tr></thead>
+            <tbody>
+              {chunk.map((d) => {
+                const r = byDate.get(d); const dow = new Date(`${d}T00:00:00`).getDay();
+                const otH = Number(r?.ot_hours ?? 0);
+                const hasOt = otH > 0 || Number(r?.ot_amount ?? 0) > 0;
+                return (
+                  <tr key={d} className={dow === 5 ? 'fri' : ''}>
+                    <td>{d.slice(8)} {DOW[dow]}</td>
+                    <td>{r ? <span className={`att-code ${r.status}`}>{ATT_LABEL[r.status]}</span> : '—'}</td>
+                    <td className="r">{otH > 0 ? fmtNum(otH, 1) : ''}</td>
+                    <td>{hasOt ? (r!.ot_paid ? 'Paid' : 'Unpaid') : ''}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ))}
       </div>
 
       <div style={{ marginTop: 14 }} />
