@@ -138,16 +138,14 @@ export function SalarySlipDoc({ slip, co, att = [] }: { slip: SlipFull; co: Sett
       <div className="tc-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
         {chunks.map((chunk, i) => (
           <table key={i} className="tc">
-            <thead><tr><th>Date</th><th>Status</th><th className="r">Overtime</th></tr></thead>
+            <thead><tr><th>Date</th><th>Status</th></tr></thead>
             <tbody>
               {chunk.map((d) => {
                 const r = byDate.get(d); const dow = new Date(`${d}T00:00:00`).getDay();
                 return (
                   <tr key={d} className={dow === 5 ? 'fri' : ''}>
                     <td>{d.slice(8)} {DOW[dow]}{r?.remarks?.trim() ? <sup> *</sup> : null}</td>
-                    <td>{r ? <span className={`att-code ${r.status}`}>{ATT_LABEL[r.status]}</span> : '—'}</td>
-                    <td className="r">{Number(r?.ot_amount ?? 0) > 0 ? dash(r!.ot_amount) : ''}</td>
-                  </tr>
+                    <td>{r ? <span className={`att-code ${r.status}`}>{ATT_LABEL[r.status]}</span> : '—'}</td>                  </tr>
                 );
               })}
             </tbody>
